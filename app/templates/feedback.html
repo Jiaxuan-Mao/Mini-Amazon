@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Recent Feedback by User {{ uid }}</h2>
+<table class="table">
+  <thead>
+    <tr>
+      <th>Target</th>
+      <th>Rating</th>
+      <th>Comment</th>
+      <th>Time</th>
+    </tr>
+  </thead>
+  <tbody>
+  {% for f in items %}
+    <tr>
+      <td>{{ f.target_type }} {{ f.target_id }}</td>
+      <td>{{ f.rating }}</td>
+      <td>{{ f.comment }}</td>
+      <td>{{ f.time_posted }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

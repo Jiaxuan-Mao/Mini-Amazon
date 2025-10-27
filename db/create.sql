@@ -22,3 +22,15 @@ CREATE TABLE Purchases (
     pid INT NOT NULL REFERENCES Products(id),
     time_purchased timestamp without time zone NOT NULL DEFAULT (current_timestamp AT TIME ZONE 'UTC')
 );
+-- ---------------------------------------------------------
+-- Feedback table (for Milestone 3: Social / Feedback module)
+-- ---------------------------------------------------------
+CREATE TABLE Feedback (
+    fid SERIAL PRIMARY KEY,
+    uid INT REFERENCES Users(id),
+    target_type VARCHAR(50) CHECK (target_type IN ('product', 'seller')),
+    target_id INT,
+    rating INT CHECK (rating BETWEEN 1 AND 5),
+    comment TEXT,
+    time_posted TIMESTAMP DEFAULT NOW()
+);
