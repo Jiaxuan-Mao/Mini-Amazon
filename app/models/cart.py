@@ -1,0 +1,124 @@
+# app/models/cart.py
+from dataclasses import dataclass
+from typing import List
+from flask import current_app as app
+
+
+@dataclass
+class CartRow:
+    product_id: int
+    product_name: str
+    buyer_id: int
+    inventory_id: int
+    seller_name: str
+    qty: int
+    is_saved_for_later: bool
+    product_price: float
+
+
+class Cart:
+    @staticmethod
+    def _ensure_pos_int(value, name: str) -> int:
+        try:
+            iv = int(value)
+        except (TypeError, ValueError):
+            raise ValueError(f"{name} must be a positive integer")
+        if iv < 0:
+            raise ValueError(f"{name} must be a positive integer")
+        return iv
+
+    @staticmethod
+    def get_cart_for_user(buyer_id, saved_for_later: bool = False) -> List[CartRow]:
+        buyer_id = Cart._ensure_pos_int(buyer_id, "buyer_id")
+
+        rows = app.db.execute(
+            """
+            SELECT
+                c.product_id,
+                p.name,
+                c.buyer_id,
+                c.inventory_id,
+                u.firstname,
+                u.lastname,
+                c.qty,
+                c.is_saved_for_later,
+                i.price
+            FROM carts c
+            JOIN products  p ON c.product_id   = p.id
+            JOIN inventory i ON c.inventory_id = i.id
+            JOIN users     u ON i.seller_id    = u.id
+            WHERE c.buyer_id = :buyer_id
+              AND c.is_saved_for_later = :saved_for_later
+            ORDER BY c.updated_at DESC, c.id ASC
+            """,
+            buyer_id=buyer_id,
+            saved_for_later=saved_for_later,
+        )
+
+        return [
+            CartRow(
+                product_id=row[0],
+                product_name=row[1],
+                buyer_id=row[2],
+                inventory_id=row[3],
+                seller_name=f"{row[4]} {row[5]}".strip(),
+                qty=int(row[6]),
+                is_saved_for_later=bool(row[7]),
+                product_price=float(row[8]),
+            )
+            for row in rows
+        ]
+
+    # ====== 下面是页面交互需要的写操作 ======
+
+    @staticmethod
+    def update_qty(buyer_id: int, inventory_id: int, qty: int) -> None:
+        """更新数量；qty 必须是正整数。"""
+        buyer_id = Cart._ensure_pos_int(buyer_id, "buyer_id")
+        inventory_id = Cart._ensure_pos_int(inventory_id, "inventory_id")
+        qty = Cart._ensure_pos_int(qty, "qty")
+        if qty == 0:
+            raise ValueError("qty must be >= 1")
+
+        app.db.execute(
+            """
+            UPDATE carts
+               SET qty = :qty,
+                   updated_at = (current_timestamp AT TIME ZONE 'UTC')
+             WHERE buyer_id = :buyer_id
+               AND inventory_id = :inventory_id
+            """,
+            buyer_id=buyer_id, inventory_id=inventory_id, qty=qty
+        )
+
+    @staticmethod
+    def set_saved_for_later(buyer_id: int, inventory_id: int, saved: bool) -> None:
+        """切换是否“稍后再买”"""
+        buyer_id = Cart._ensure_pos_int(buyer_id, "buyer_id")
+        inventory_id = Cart._ensure_pos_int(inventory_id, "inventory_id")
+
+        app.db.execute(
+            """
+            UPDATE carts
+               SET is_saved_for_later = :saved,
+                   updated_at = (current_timestamp AT TIME ZONE 'UTC')
+             WHERE buyer_id = :buyer_id
+               AND inventory_id = :inventory_id
+            """,
+            buyer_id=buyer_id, inventory_id=inventory_id, saved=bool(saved)
+        )
+
+    @staticmethod
+    def remove_item(buyer_id: int, inventory_id: int) -> None:
+        """从购物车移除该库存项"""
+        buyer_id = Cart._ensure_pos_int(buyer_id, "buyer_id")
+        inventory_id = Cart._ensure_pos_int(inventory_id, "inventory_id")
+
+        app.db.execute(
+            """
+            DELETE FROM carts
+             WHERE buyer_id = :buyer_id
+               AND inventory_id = :inventory_id
+            """,
+            buyer_id=buyer_id, inventory_id=inventory_id
+        )

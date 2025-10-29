@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}My Cart{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 960px; margin-top: 24px;">
+
+  <h2 class="mb-3">My Cart</h2>
+
+  <!-- Tabs -->
+  <ul class="nav nav-tabs mb-3">
+    <li class="nav-item">
+      <a class="nav-link {% if not saved_for_later %}active{% endif %}"
+         href="{{ url_for('cart.get_my_cart', saved='false') }}">
+        In Cart ({{ in_cart_count }})
+      </a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link {% if saved_for_later %}active{% endif %}"
+         href="{{ url_for('cart.get_my_cart', saved='true') }}">
+        Saved for later ({{ saved_count }})
+      </a>
+    </li>
+  </ul>
+
+  {% if items|length == 0 %}
+    <div class="alert alert-secondary"> 
+      {% if saved_for_later %}No item has been saved for later.{% else %}No item found in your cart.{% endif %}
+    </div>
+  {% else %}
+    <div class="table-responsive">
+      <table class="table table-hover table-bordered align-middle">
+        <thead class="table-light">
+          <tr>
+            <th scope="col">Product name</th>
+            <th scope="col">Seller</th>
+            <th scope="col" style="width:110px;">Price</th>
+            <th scope="col" style="width:180px;">Quantity</th>
+            <th scope="col" style="width:120px;">Subtotal</th>
+            <th scope="col" class="text-end" style="width:260px;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+        {% for i in items %}
+          <tr>
+            <th scope="row">{{ i.product_name }}</th>
+            <td>{{ i.seller_name }}</td>
+            <td>${{ '%.2f'|format(i.product_price) }}</td>
+            <td>
+              <form action="{{ url_for('cart.update_qty', inventory_id=i.inventory_id) }}" method="post" class="d-flex gap-2 align-items-center">
+                <input type="number" name="qty" value="{{ i.qty }}" min="1" class="form-control" style="max-width: 90px;">
+                <button type="submit" class="btn btn-outline-secondary">Update</button>
+              </form>
+            </td>
+            <td><strong>${{ '%.2f'|format(i.product_price * i.qty) }}</strong></td>
+            <td class="text-end">
+              {% if i.is_saved_for_later %}
+                <form action="{{ url_for('cart.toggle_save', inventory_id=i.inventory_id) }}" method="post" class="d-inline">
+                  <input type="hidden" name="target" value="false">
+                  <button type="submit" class="btn btn-outline-primary me-2">Move to Cart</button>
+                </form>
+              {% else %}
+                <form action="{{ url_for('cart.toggle_save', inventory_id=i.inventory_id) }}" method="post" class="d-inline">
+                  <input type="hidden" name="target" value="true">
+                  <button type="submit" class="btn btn-outline-secondary me-2">Save for Later</button>
+                </form>
+              {% endif %}
+              <form action="{{ url_for('cart.remove_item', inventory_id=i.inventory_id) }}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-danger">Remove</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if not saved_for_later %}
+    <div class="d-flex justify-content-end align-items-center gap-3 mt-3">
+      <div class="fs-5">
+        <strong>Total:</strong> ${{ '%.2f'|format(total) }}
+      </div>
+      <button type="button" class="btn btn-dark" onclick="alert('Checkout: implement me ✨')">
+        Checkout
+      </button>
+    </div>
+    {% endif %}
+  {% endif %}
+
+</div>
+{% endblock %}
