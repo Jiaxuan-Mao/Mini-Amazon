@@ -3,27 +3,53 @@ from flask_login import LoginManager
 from .config import Config
 from .db import DB
 
-
+# ---- Login manager ----
 login = LoginManager()
-login.login_view = 'users.login'
+login.login_view = 'users.login'   # 对应 users 蓝图里的 login 视图函数名
 
 
-def create_app():
+def create_app() -> Flask:
     app = Flask(__name__)
     app.config.from_object(Config)
 
+    # ---- DB / Login 初始化 ----
     app.db = DB(app)
     login.init_app(app)
 
+    # ---- 蓝图注册顺序（主页 -> 用户 -> 产品 -> 购物车 -> 反馈）----
+    # 主页 / Index
     from .index import bp as index_bp
     app.register_blueprint(index_bp)
 
-    from .users import bp as user_bp
-    app.register_blueprint(user_bp)
-    
+    # 用户
+    from .users import bp as users_bp
+    app.register_blueprint(users_bp)
+
+    # 产品
+    from .products import bp as products_bp
+    app.register_blueprint(products_bp)
+
+    # 购物车（关键：只用相对导入，确保在同一包内）
+    from .cart import bp as cart_bp
+    app.register_blueprint(cart_bp)
+
+    # 反馈
     from .feedback import bp as feedback_bp
     app.register_blueprint(feedback_bp)
+
+    # 调试用：打印路由映射，确认 cart.get_my_cart 是否存在（可注释掉）
+    # print(app.url_map)
+
+
+    from .inventory import bp as inventory_bp
+    app.register_blueprint(inventory_bp)
+
 
     return app
 
 
+# ---- 启动入口 ----
+app = create_app()
+
+if __name__ == "__main__":
+    app.run(debug=True, host="0.0.0.0", port=5000)
