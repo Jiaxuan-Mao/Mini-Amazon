@@ -43,7 +43,14 @@
         {% for i in items %}
           <tr>
             <th scope="row">{{ i.product_name }}</th>
-            <td>{{ i.seller_name }}</td>
+            <td>
+  {{ i.seller_name }}
+  <a class="btn btn-sm btn-outline-primary ml-2"
+     href="{{ url_for('feedback.seller_detail', sid=i.seller_id) }}">
+    View seller
+  </a>
+</td>
+
             <td>${{ '%.2f'|format(i.product_price) }}</td>
             <td>
               <form action="{{ url_for('cart.update_qty', inventory_id=i.inventory_id) }}" method="post" class="d-flex gap-2 align-items-center">

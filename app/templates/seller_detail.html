@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Seller {{ seller.id }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+  <!-- 卖家基本信息 -->
+  <h2>Seller Detail</h2>
+  <div class="card mb-4">
+    <div class="card-body">
+      <h4 class="card-title">
+        {{ seller.firstname }} {{ seller.lastname }}
+      </h4>
+      <p class="card-text mb-1"><strong>Seller ID:</strong> {{ seller.id }}</p>
+      <p class="card-text"><strong>Email:</strong> {{ seller.email }}</p>
+    </div>
+  </div>
+
+  <!-- 评价概览 -->
+  <h3>Seller Reviews</h3>
+  {% if review_count and review_count > 0 %}
+    <p>
+      Average rating:
+      <strong>{{ "%.1f"|format(avg_rating) }} / 5</strong>
+      ({{ review_count }} reviews)  
+      <br>
+      <small class="text-muted">
+        Most helpful reviews are shown first.
+      </small>
+    </p>
+  {% else %}
+    <p class="text-muted">This seller has no reviews yet.</p>
+  {% endif %}
+
+  <!-- 当前用户评价表单 -->
+  {% if current_user.is_authenticated %}
+    {% if allowed_to_review %}
+      <div class="card mb-4">
+        <div class="card-body">
+          <h5 class="card-title">
+            {% if my_feedback %}
+              Edit your review for this seller
+            {% else %}
+              Write a review for this seller
+            {% endif %}
+          </h5>
+
+          <form method="post"
+                action="{{ url_for('feedback.submit_seller_review', sid=seller.id) }}">
+            <div class="form-group">
+              <label for="rating">Rating (1–5)</label>
+              <input type="number"
+                     id="rating"
+                     name="rating"
+                     class="form-control"
+                     min="1"
+                     max="5"
+                     value="{{ my_feedback.rating if my_feedback else '' }}"
+                     required>
+            </div>
+
+            <div class="form-group">
+              <label for="comment">Comment</label>
+              <textarea id="comment"
+                        name="comment"
+                        class="form-control"
+                        rows="3">{{ my_feedback.comment if my_feedback else '' }}</textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary mt-2">
+              {% if my_feedback %}Update{% else %}Submit{% endif %}
+            </button>
+          </form>
+
+          {% if my_feedback %}
+            <form method="post"
+                  action="{{ url_for('feedback.delete_seller_review', sid=seller.id) }}"
+                  class="mt-2">
+              <button type="submit" class="btn btn-outline-danger btn-sm">
+                Delete my review
+              </button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <p class="text-muted">
+        You can only review sellers you have purchased from.
+      </p>
+    {% endif %}
+  {% else %}
+    <p>
+      <a href="{{ url_for('users.login') }}">Log in</a>
+      to write a review for this seller.
+    </p>
+  {% endif %}
+
+  <!-- 所有评价列表 + helpful 投票 -->
+  <h4>All reviews</h4>
+  {% if reviews %}
+    <ul class="list-group mb-4">
+      {% for r in reviews %}
+        <li class="list-group-item">
+
+          <!-- 上半部分：评分 + 用户 -->
+          <div class="d-flex justify-content-between">
+            <div>
+              <strong>User {{ r.uid }}</strong>
+              <span class="text-muted">
+                — rated {{ r.rating }}/5
+              </span>
+            </div>
+            <small class="text-muted">
+              {{ r.time_posted }}
+            </small>
+          </div>
+
+          <!-- 评论内容 -->
+          {% if r.comment %}
+            <div class="mt-2">{{ r.comment }}</div>
+          {% endif %}
+
+          <!-- Helpful 投票 -->
+          <div class="mt-2 d-flex justify-content-between align-items-center">
+            <small class="text-muted">
+              Helpful: {{ r.helpful }}
+            </small>
+
+            {% if current_user.is_authenticated and current_user.id != r.uid %}
+              <form method="post"
+                    action="{{ url_for('feedback.mark_review_helpful', fid=r.fid) }}"
+                    class="d-inline">
+                <button type="submit" class="btn btn-sm btn-outline-success">
+                  👍 Mark as helpful
+                </button>
+              </form>
+            {% endif %}
+          </div>
+
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="text-muted">No reviews for this seller yet.</p>
+  {% endif %}
+
+  <a href="{{ url_for('cart.get_my_cart') }}" class="btn btn-secondary">
+    Back to cart
+  </a>
+
+</div>
+{% endblock %}

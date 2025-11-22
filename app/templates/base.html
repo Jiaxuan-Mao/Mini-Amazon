@@ -61,7 +61,7 @@
             <!-- Top K -->
             <a class="list-group-item list-group-item-action
                       {% if request.endpoint == 'products.list_products' and request.args.get('k') %}active text-dark bg-light{% else %}bg-dark text-white{% endif %}"
-               href="{{ url_for('products.list_products') }}?k=10">🔥 Top 10</a>
+               href="{{ url_for('products.list_products') }}?k=10">🔥 Top</a>
 
             <!-- Feedback -->
             <a class="list-group-item list-group-item-action
