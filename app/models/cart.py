@@ -10,6 +10,7 @@ class CartRow:
     product_name: str
     buyer_id: int
     inventory_id: int
+    seller_id: int          # ⭐ 新增：卖家 id
     seller_name: str
     qty: int
     is_saved_for_later: bool
@@ -38,6 +39,7 @@ class Cart:
                 p.name,
                 c.buyer_id,
                 c.inventory_id,
+                i.seller_id,            -- ⭐ 新增：卖家 id
                 u.firstname,
                 u.lastname,
                 c.qty,
@@ -61,10 +63,11 @@ class Cart:
                 product_name=row[1],
                 buyer_id=row[2],
                 inventory_id=row[3],
-                seller_name=f"{row[4]} {row[5]}".strip(),
-                qty=int(row[6]),
-                is_saved_for_later=bool(row[7]),
-                product_price=float(row[8]),
+                seller_id=row[4],                        # ⭐ 对应 seller_id
+                seller_name=f"{row[5]} {row[6]}".strip(),
+                qty=int(row[7]),
+                is_saved_for_later=bool(row[8]),
+                product_price=float(row[9]),
             )
             for row in rows
         ]

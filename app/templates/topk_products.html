@@ -10,10 +10,12 @@
     <!-- Top K 选择表单 -->
     <form class="form-inline" method="get" action="{{ url_for('products.list_products') }}">
       <label class="mr-2">Top K:</label>
-      <input name="k" type="number" min="1" max="100" value="{{ k }}" class="form-control form-control-sm mr-2" style="width:90px;">
+      <input name="k" type="number" min="1" max="100"
+             value="{{ k }}" class="form-control form-control-sm mr-2" style="width:90px;">
       <button type="submit" class="btn btn-sm btn-primary">Apply</button>
       {% if k %}
-        <a class="btn btn-sm btn-outline-secondary ml-2" href="{{ url_for('products.list_products') }}">Clear</a>
+        <a class="btn btn-sm btn-outline-secondary ml-2"
+           href="{{ url_for('products.list_products') }}">Clear</a>
       {% endif %}
     </form>
   </div>
@@ -30,6 +32,7 @@
             <th>Name</th>
             <th>Price</th>
             <th>Available</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -39,6 +42,12 @@
             <td>{{ p.name }}</td>
             <td>${{ '%.2f'|format(p.price) }}</td>
             <td>{{ 'Yes' if p.available else 'No' }}</td>
+            <td>
+              <a class="btn btn-sm btn-outline-primary"
+                 href="{{ url_for('products.product_detail', pid=p.id) }}">
+                View details
+              </a>
+            </td>
           </tr>
           {% endfor %}
         </tbody>
@@ -58,6 +67,7 @@
             <th>Name</th>
             <th>Price</th>
             <th>Available</th>
+            <th>Actions</th>
           </tr>
         </thead>
         <tbody>
@@ -67,6 +77,12 @@
             <td>{{ p.name }}</td>
             <td>${{ '%.2f'|format(p.price) }}</td>
             <td>{{ 'Yes' if p.available else 'No' }}</td>
+            <td>
+              <a class="btn btn-sm btn-outline-primary"
+                 href="{{ url_for('products.product_detail', pid=p.id) }}">
+                View details
+              </a>
+            </td>
           </tr>
           {% endfor %}
         </tbody>
