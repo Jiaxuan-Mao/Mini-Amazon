@@ -94,7 +94,7 @@
                             <b>Stock:</b> {{ s.quantity }}
                         </p>
 
-                        {% if current_user.is_authenticated and current_user.role == 'buyer' %}
+                        {% if current_user.is_authenticated %}
                         <form method="post" action="{{ url_for('cart.add') }}">
                             <input type="hidden" name="inventory_id" value="{{ s.id }}">
                             <div class="input-group">
@@ -103,8 +103,6 @@
                                 <button type="submit" class="btn btn-primary">Add to Cart</button>
                             </div>
                         </form>
-                        {% elif current_user.is_authenticated and current_user.role == 'seller' %}
-                        <p class="text-muted small">Sellers cannot add items to cart</p>
                         {% else %}
                         <p class="text-muted small">
                             <a href="{{ url_for('users.login') }}" class="btn btn-sm btn-outline-primary">Login to Add to Cart</a>

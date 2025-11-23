@@ -198,13 +198,15 @@ class Feedback:
     # ========= 只允许“买过这个 seller 的人”评价 =========
     @staticmethod
     def user_has_purchased_from_seller(uid, sid) -> bool:
+        # Check if user has purchased from this seller through OrderItems
+        # This is more accurate than checking Purchases + Inventory
         rows = app.db.execute("""
             SELECT EXISTS (
                 SELECT 1
-                FROM Purchases pu
-                JOIN Inventory i ON pu.pid = i.product_id
-                WHERE pu.uid      = :uid
-                  AND i.seller_id = :sid
+                FROM OrderItems oi
+                JOIN Orders o ON oi.order_id = o.id
+                WHERE o.buyer_id = :uid
+                  AND oi.seller_id = :sid
             )
         """, uid=uid, sid=sid)
 

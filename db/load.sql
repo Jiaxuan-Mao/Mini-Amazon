@@ -1,22 +1,5 @@
 -- ===================== 1. Load Users =====================
--- Create temp table to handle optional role column
-CREATE TEMP TABLE Users_Load (
-    id INT,
-    email VARCHAR,
-    password VARCHAR(255),
-    firstname VARCHAR(255),
-    lastname VARCHAR(255),
-    role VARCHAR(10)
-);
-
-\COPY Users_Load(id, email, password, firstname, lastname, role) FROM 'Users.csv' WITH (FORMAT csv, DELIMITER ',', NULL '');
-
--- Insert into Users table, using default 'buyer' if role is NULL
-INSERT INTO Users(id, email, password, firstname, lastname, role)
-SELECT id, email, password, firstname, lastname, COALESCE(role, 'buyer')
-FROM Users_Load;
-
-DROP TABLE Users_Load;
+\COPY Users(id, email, password, firstname, lastname, address, balance) FROM 'Users.csv' WITH (FORMAT csv, DELIMITER ',', NULL '');
 SELECT pg_catalog.setval('public.users_id_seq', COALESCE((SELECT MAX(id) FROM Users) + 1, 1), false);
 
 -- ===================== 2. Load Categories =====================

@@ -1,6 +1,5 @@
 from flask import render_template, request, redirect, url_for, flash, jsonify
 from flask_login import current_user, login_required
-from .decorators import seller_required
 import datetime
 
 from .models.product import Product
@@ -17,7 +16,6 @@ bp = Blueprint('inventory', __name__)
 
 @bp.route('/inventory')
 @login_required
-@seller_required
 def inventory():
     """
     Get inventory for current logged-in seller.
@@ -39,7 +37,6 @@ def inventory():
 
 @bp.route('/inventory/view')
 @login_required
-@seller_required
 def inventory_view():
     """
     HTML page for viewing and managing inventory.
@@ -65,7 +62,6 @@ def inventory_view():
 
 @bp.route('/inventory/add_new', methods=['POST'])
 @login_required
-@seller_required
 def add_new_product():
     """
     Create a new product and add it to seller's inventory.
@@ -125,7 +121,6 @@ def add_new_product():
 
 @bp.route('/inventory/add_existing', methods=['POST'])
 @login_required
-@seller_required
 def add_existing_product():
     """
     Add an existing product to seller's inventory.
@@ -177,7 +172,6 @@ def add_existing_product():
 
 @bp.route('/inventory/update/<int:id>', methods=['POST'])
 @login_required
-@seller_required
 def update_inventory(id):
     """
     Update quantity and/or price for an inventory item.
@@ -225,7 +219,6 @@ def update_inventory(id):
 
 @bp.route('/inventory/delete/<int:id>', methods=['POST'])
 @login_required
-@seller_required
 def delete_inventory(id):
     """
     Remove a product from seller's inventory.

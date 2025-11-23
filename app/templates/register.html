@@ -42,17 +42,6 @@
     {% endfor %}
   </p>
   <p>
-    <label><strong>{{ form.role.label.text }}</strong></label><br>
-    {% for subfield in form.role %}
-      <label style="margin-right: 15px;">
-        {{ subfield() }} {{ subfield.label.text }}
-      </label>
-    {% endfor %}
-    {% for error in form.role.errors %}
-    <span style="color: red;">[{{ error }}]</span>
-    {% endfor %}
-  </p>
-  <p>
     {{ form.address.label }} (Optional)<br/>
     {{ form.address(size=64) }}<br/>
     {% for error in form.address.errors %}

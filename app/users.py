@@ -8,7 +8,6 @@ from sqlalchemy import text
 
 from .models.user import User
 from .db import DB
-from .decorators import buyer_required
 from flask import Blueprint
 
 bp = Blueprint('users', __name__)
@@ -27,11 +26,7 @@ class LoginForm(FlaskForm):
 @bp.route('/login', methods=['GET', 'POST'])
 def login():
     if current_user.is_authenticated:
-        # Already logged in → redirect based on role
-        if current_user.role == 'seller':
-            return redirect(url_for('sellers.view_orders'))
-        else:
-            return redirect(url_for('products.list_products'))
+        return redirect(url_for('products.list_products'))
     form = LoginForm()
     if form.validate_on_submit():
         user = User.get_by_auth(form.email.data, form.password.data)
@@ -39,14 +34,10 @@ def login():
             flash('Invalid email or password')
             return redirect(url_for('users.login'))
         login_user(user, remember=form.remember_me.data)
-        # Auto redirect based on role
-        if user.role == 'seller':
-            return redirect(url_for('sellers.view_orders'))
-        else:
-            next_page = request.args.get('next')
-            if not next_page or url_parse(next_page).netloc != '':
-                next_page = url_for('products.list_products')
-            return redirect(next_page)
+        next_page = request.args.get('next')
+        if not next_page or url_parse(next_page).netloc != '':
+            next_page = url_for('products.list_products')
+        return redirect(next_page)
     return render_template('login.html', title='Sign In', form=form)
 
 
@@ -59,12 +50,6 @@ class RegistrationForm(FlaskForm):
         'Repeat Password',
         validators=[DataRequired(), EqualTo('password')]
     )
-    role = RadioField(
-        'Register as:',
-        choices=[('buyer', 'Buyer'), ('seller', 'Seller')],
-        default='buyer',
-        validators=[DataRequired()]
-    )
     address = StringField('Address', validators=[Optional(), Length(max=255)])
     submit = SubmitField('Register')
 
@@ -76,11 +61,7 @@ class RegistrationForm(FlaskForm):
 @bp.route('/register', methods=['GET', 'POST'])
 def register():
     if current_user.is_authenticated:
-        # Already logged in → redirect based on role
-        if current_user.role == 'seller':
-            return redirect(url_for('sellers.view_orders'))
-        else:
-            return redirect(url_for('products.list_products'))
+        return redirect(url_for('products.list_products'))
     form = RegistrationForm()
     if form.validate_on_submit():
         user = User.register(
@@ -88,7 +69,6 @@ def register():
             form.password.data,
             form.firstname.data,
             form.lastname.data,
-            form.role.data,
             form.address.data
         )
         if user:
@@ -156,7 +136,6 @@ def account():
 
 @bp.route('/my/purchases')
 @login_required
-@buyer_required
 def my_purchases():
     rows = User.get_purchases(current_user.id)
     return render_template(

@@ -15,7 +15,7 @@ def index():
     products = Product.get_all(True)
     # find the products current user has bought (only for buyers):
     purchases = None
-    if current_user.is_authenticated and current_user.role == 'buyer':
+    if current_user.is_authenticated:
         purchases = Purchase.get_all_by_uid_since(
             current_user.id, datetime.datetime(1980, 9, 14, 0, 0, 0))
     # render the page by adding information to the index.html file

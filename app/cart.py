@@ -4,7 +4,6 @@ from flask_login import login_required, current_user
 from .models.cart import Cart
 from .models.order import Order, OrderItem
 from .models.inventory import Inventory
-from .decorators import buyer_required
 
 bp = Blueprint('cart', __name__, url_prefix='/cart')
 
@@ -28,7 +27,6 @@ def _current_uid_int():
 # 关键：把 endpoint 改成 get_my_cart，这样和模板里的 url_for('cart.get_my_cart') 一致
 @bp.get("/cart", endpoint="get_my_cart")
 @login_required
-@buyer_required
 def cart_page():
     saved_for_later = request.args.get('saved', 'false').lower() == 'true'
     try:
@@ -56,7 +54,6 @@ def cart_page():
 
 @bp.post("/cart/<int:inventory_id>/qty")
 @login_required
-@buyer_required
 def update_qty(inventory_id: int):
     try:
         uid = _current_uid_int()
@@ -74,7 +71,6 @@ def update_qty(inventory_id: int):
 
 @bp.post("/cart/<int:inventory_id>/toggle-save")
 @login_required
-@buyer_required
 def toggle_save(inventory_id: int):
     try:
         uid = _current_uid_int()
@@ -88,7 +84,6 @@ def toggle_save(inventory_id: int):
 
 @bp.post("/cart/<int:inventory_id>/remove")
 @login_required
-@buyer_required
 def remove_item(inventory_id: int):
     try:
         uid = _current_uid_int()
@@ -102,7 +97,6 @@ def remove_item(inventory_id: int):
 # ========== 原有 JSON API（保留） ==========
 @bp.route('/api/cart', methods=['GET'], endpoint='get_my_cart_api')
 @login_required
-@buyer_required
 def get_my_cart_api():
     try:
         uid = _current_uid_int()
@@ -123,14 +117,12 @@ def get_my_cart_api():
 
 @bp.route('/api/users/<int:user_id>/cart', methods=['GET'], endpoint='get_user_cart_api')
 @login_required
-@buyer_required
 def get_user_cart_api(user_id: int):
     return get_my_cart_api()
 
 
 @bp.route('/add', methods=['POST'])
 @login_required
-@buyer_required
 def add():
     inventory_id = request.form.get('inventory_id', type=int)
     qty = request.form.get('qty', type=int)
@@ -146,7 +138,6 @@ def add():
 # ========== CHECKOUT ==========
 @bp.route('/checkout', methods=['POST'])
 @login_required
-@buyer_required
 def checkout():
     """
     Process checkout: create order, order items, update inventory, clear cart.
@@ -230,7 +221,6 @@ def checkout():
 
 @bp.route('/checkout/confirmation/<int:order_id>')
 @login_required
-@buyer_required
 def checkout_confirmation(order_id):
     """
     Show order confirmation page.

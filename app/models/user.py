@@ -5,7 +5,7 @@ from .. import login
 
 
 class User(UserMixin):
-    def __init__(self, id, email, firstname, lastname, role, balance=0, address=None):
+    def __init__(self, id, email, firstname, lastname, balance=0, address=None):
         # Always store user ID as integer
         try:
             self.id = int(id)
@@ -15,7 +15,6 @@ class User(UserMixin):
         self.email = email
         self.firstname = firstname
         self.lastname = lastname
-        self.role = role  # 'buyer' or 'seller'
         self.balance = float(balance) if balance is not None else 0.0
         self.address = address
 
@@ -25,7 +24,7 @@ class User(UserMixin):
     @staticmethod
     def get_by_auth(email, password):
         rows = app.db.execute("""
-            SELECT password, id, email, firstname, lastname, role, balance, address
+            SELECT password, id, email, firstname, lastname, balance, address
             FROM Users
             WHERE email = :email
         """, email=email)
@@ -33,11 +32,11 @@ class User(UserMixin):
         if not rows:
             return None  # email not found
 
-        hashed_pw, id, email, firstname, lastname, role, balance, address = rows[0]
+        hashed_pw, id, email, firstname, lastname, balance, address = rows[0]
         if not check_password_hash(hashed_pw, password):
             return None  # wrong password
 
-        return User(id, email, firstname, lastname, role, balance, address)
+        return User(id, email, firstname, lastname, balance, address)
 
     @staticmethod
     def email_exists(email):
@@ -50,18 +49,17 @@ class User(UserMixin):
     # Register new user
     # -------------------------------
     @staticmethod
-    def register(email, password, firstname, lastname, role, address=None):
+    def register(email, password, firstname, lastname, address=None):
         try:
             rows = app.db.execute("""
-                INSERT INTO Users(email, password, firstname, lastname, role, address)
-                VALUES(:email, :password, :firstname, :lastname, :role, :address)
+                INSERT INTO Users(email, password, firstname, lastname, address)
+                VALUES(:email, :password, :firstname, :lastname, :address)
                 RETURNING id
             """,
             email=email,
             password=generate_password_hash(password),
             firstname=firstname,
             lastname=lastname,
-            role=role,
             address=address)
 
             uid = int(rows[0][0])
@@ -84,7 +82,7 @@ class User(UserMixin):
             return None
 
         rows = app.db.execute("""
-            SELECT id, email, firstname, lastname, role, balance, address
+            SELECT id, email, firstname, lastname, balance, address
             FROM Users
             WHERE id = :id
         """, id=uid)
@@ -104,7 +102,7 @@ class User(UserMixin):
                 email     = :email,
                 address   = :address
             WHERE id = :uid
-            RETURNING id, email, firstname, lastname, role, balance, address
+            RETURNING id, email, firstname, lastname, balance, address
         """,
         uid=user_id,
         firstname=firstname,
@@ -146,7 +144,7 @@ class User(UserMixin):
             UPDATE Users
             SET balance = balance + :delta
             WHERE id = :uid
-            RETURNING id, email, firstname, lastname, role, balance, address
+            RETURNING id, email, firstname, lastname, balance, address
         """,
         uid=user_id,
         delta=delta)
