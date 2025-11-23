@@ -3,7 +3,7 @@ from flask import Blueprint, jsonify, request, render_template, redirect, url_fo
 from flask_login import login_required, current_user
 from .models.cart import Cart
 
-bp = Blueprint('cart', __name__)
+bp = Blueprint('cart', __name__, url_prefix='/cart')
 
 def _serialize_cart_items(cart_items):
     return [{
@@ -64,19 +64,7 @@ def update_qty(inventory_id: int):
         flash("Quantity must be a positive integer.", "error")
         return redirect(request.referrer or url_for("cart.get_my_cart"))
 
-    # Check inventory availability
-    from app.models.inventory import Inventory
-    inv = Inventory.get(inventory_id)
-    if not inv:
-        flash("Inventory item not found.", "error")
-        return redirect(request.referrer or url_for("cart.get_my_cart"))
-    
-    if qty > inv.quantity:
-        flash(f"Not enough stock. Available: {inv.quantity}", "error")
-        return redirect(request.referrer or url_for("cart.get_my_cart"))
-
     Cart.update_qty(uid, inventory_id, qty)
-    flash("Quantity updated successfully.", "success")
     return redirect(request.referrer or url_for("cart.get_my_cart"))
 
 @bp.post("/cart/<int:inventory_id>/toggle-save")
@@ -102,55 +90,6 @@ def remove_item(inventory_id: int):
         return redirect(url_for("cart.get_my_cart"))
 
     Cart.remove_item(uid, inventory_id)
-    return redirect(request.referrer or url_for("cart.get_my_cart"))
-
-@bp.post("/cart/add")
-@login_required
-def add_to_cart():
-    """Add item to cart from product detail page"""
-    try:
-        uid = _current_uid_int()
-    except (TypeError, ValueError):
-        flash("Invalid user id.", "error")
-        return redirect(request.referrer or url_for("index.index"))
-
-    inventory_id = request.form.get("inventory_id", type=int)
-    qty = request.form.get("qty", type=int, default=1)
-
-    if not inventory_id or not qty or qty <= 0:
-        flash("Invalid quantity or inventory ID.", "error")
-        return redirect(request.referrer or url_for("index.index"))
-
-    # Check inventory availability
-    from app.models.inventory import Inventory
-    inv = Inventory.get(inventory_id)
-    if not inv:
-        flash("Inventory item not found.", "error")
-        return redirect(request.referrer or url_for("index.index"))
-
-    # Check if user is trying to buy from themselves
-    if inv.seller_id == uid:
-        flash("You cannot add your own products to cart.", "error")
-        return redirect(request.referrer or url_for("index.index"))
-
-    # Check available quantity
-    current_cart_qty = 0
-    cart_items = Cart.get_cart_for_user(uid, saved_for_later=False)
-    for item in cart_items:
-        if item.inventory_id == inventory_id:
-            current_cart_qty = item.qty
-            break
-
-    if current_cart_qty + qty > inv.quantity:
-        flash(f"Not enough stock. Available: {inv.quantity}, Requested: {current_cart_qty + qty}", "error")
-        return redirect(request.referrer or url_for("index.index"))
-
-    try:
-        Cart.add_item(uid, inventory_id, qty)
-        flash(f"Added {qty} item(s) to cart!", "success")
-    except Exception as e:
-        flash(f"Error adding to cart: {str(e)}", "error")
-
     return redirect(request.referrer or url_for("cart.get_my_cart"))
 
 # ========== 原有 JSON API（保留） ==========
@@ -179,22 +118,16 @@ def get_my_cart_api():
 def get_user_cart_api(user_id: int):
     return get_my_cart_api()
 
-@bp.post("/cart/checkout")
-@login_required
-def checkout():
-    """Checkout cart and create purchases"""
-    try:
-        uid = _current_uid_int()
-    except (TypeError, ValueError):
-        flash("Invalid user id.", "error")
-        return redirect(url_for("cart.get_my_cart"))
 
-    result = Cart.checkout(uid)
-    
-    if result['success']:
-        flash(result['message'], "success")
-        # Redirect to purchase history or index
-        return redirect(url_for("index.index"))
-    else:
-        flash(result['message'], "error")
-        return redirect(url_for("cart.get_my_cart"))
+@bp.route('/add', methods=['POST'])
+@login_required
+def add():
+    inventory_id = request.form.get('inventory_id', type=int)
+    qty = request.form.get('qty', type=int)
+
+    if not inventory_id or not qty:
+        return redirect(request.referrer)
+
+    Cart.add_item(current_user.id, inventory_id, qty)
+
+    return redirect(request.referrer)

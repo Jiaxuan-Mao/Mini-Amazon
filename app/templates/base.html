@@ -79,12 +79,19 @@
                         {% else %}bg-dark text-white{% endif %}"
                  href="{{ url_for('cart.get_my_cart') }}">🧺 Cart</a>
 
-              <!-- ✅ My Inventory link -->
+              <!-- My Inventory -->
               <a class="list-group-item list-group-item-action
                         {% if request.endpoint == 'inventory.inventory_view' %}
                             active text-dark bg-light
                         {% else %}bg-dark text-white{% endif %}"
                  href="{{ url_for('inventory.inventory_view') }}">📦 My Inventory</a>
+
+              <!-- Order Fulfillment (新增) -->
+              <a class="list-group-item list-group-item-action
+                        {% if request.endpoint in ['sellers.view_orders', 'sellers.order_detail'] %}
+                            active text-dark bg-light
+                        {% else %}bg-dark text-white{% endif %}"
+                 href="{{ url_for('sellers.view_orders') }}">📋 Order Fulfillment</a>
             {% endif %}
           </div>
         {% endblock %}

@@ -37,6 +37,9 @@ def create_app() -> Flask:
     from .feedback import bp as feedback_bp
     app.register_blueprint(feedback_bp)
 
+    from .sellers import bp as sellers_bp
+    app.register_blueprint(sellers_bp)
+
     # 调试用：打印路由映射，确认 cart.get_my_cart 是否存在（可注释掉）
     # print(app.url_map)
 

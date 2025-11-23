@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Order Fulfillment{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1400px; margin-top: 24px;">
+  <h2 class="mb-3">Order Fulfillment</h2>
+
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <!-- Statistics and Filter Buttons -->
+  <div class="card mb-4">
+    <div class="card-body">
+      <div class="row align-items-center">
+        <div class="col-md-6">
+          <h5 class="mb-0">Order Statistics</h5>
+          <p class="text-muted mb-0">
+            <span class="badge badge-warning">{{ pending_count }}</span> Pending &nbsp;&nbsp;
+            <span class="badge badge-success">{{ fulfilled_count }}</span> Fulfilled
+          </p>
+        </div>
+        <div class="col-md-6 text-right">
+          <div class="btn-group" role="group">
+            <a href="{{ url_for('sellers.view_orders') }}" 
+               class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+              All Orders
+            </a>
+            <a href="{{ url_for('sellers.view_orders', status='pending') }}" 
+               class="btn btn-sm {% if status_filter == 'pending' %}btn-warning{% else %}btn-outline-warning{% endif %}">
+              Pending Only
+            </a>
+            <a href="{{ url_for('sellers.view_orders', status='fulfilled') }}" 
+               class="btn btn-sm {% if status_filter == 'fulfilled' %}btn-success{% else %}btn-outline-success{% endif %}">
+              Fulfilled Only
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Orders Table -->
+  {% if order_items and order_items|length > 0 %}
+    <div class="table-responsive">
+      <table class="table table-hover table-bordered align-middle">
+        <thead class="table-light">
+          <tr>
+            <th style="width:80px;">Order ID</th>
+            <th style="width:100px;">Item ID</th>
+            <th>Product Name</th>
+            <th style="width:80px;">Qty</th>
+            <th style="width:100px;">Price ($)</th>
+            <th style="width:120px;">Total ($)</th>
+            <th>Buyer</th>
+            <th style="width:120px;">Status</th>
+            <th style="width:180px;">Order Date</th>
+            <th style="width:180px;">Fulfilled At</th>
+            <th style="width:150px;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in order_items %}
+          <tr class="{% if item.fulfillment_status == 'fulfilled' %}table-success{% endif %}">
+            <!-- Order ID with link to detail page -->
+            <td>
+              <a href="{{ url_for('sellers.order_detail', order_id=item.order_id) }}" 
+                 class="btn btn-sm btn-link">
+                #{{ item.order_id }}
+              </a>
+            </td>
+            
+            <!-- Item ID -->
+            <td>{{ item.id }}</td>
+            
+            <!-- Product Name -->
+            <td><strong>{{ item.product_name }}</strong></td>
+            
+            <!-- Quantity -->
+            <td class="text-center">{{ item.quantity }}</td>
+            
+            <!-- Unit Price -->
+            <td class="text-right">{{ '%.2f'|format(item.unit_price) }}</td>
+            
+            <!-- Total Price (quantity × unit_price) -->
+            <td class="text-right">
+              <strong>{{ '%.2f'|format(item.quantity * item.unit_price) }}</strong>
+            </td>
+            
+            <!-- Buyer Info -->
+            <td>
+              <small>
+                {{ item.buyer_name }}<br>
+                <span class="text-muted">{{ item.buyer_address }}</span>
+              </small>
+            </td>
+            
+            <!-- Fulfillment Status -->
+            <td>
+              {% if item.fulfillment_status == 'pending' %}
+                <span class="badge badge-warning">Pending</span>
+              {% else %}
+                <span class="badge badge-success">Fulfilled</span>
+              {% endif %}
+            </td>
+            
+            <!-- Order Created Date -->
+            <td>
+              <small>{{ item.created_at.strftime('%Y-%m-%d %H:%M') if item.created_at else 'N/A' }}</small>
+            </td>
+            
+            <!-- Fulfilled Date -->
+            <td>
+              <small>
+                {% if item.fulfilled_at %}
+                  {{ item.fulfilled_at.strftime('%Y-%m-%d %H:%M') }}
+                {% else %}
+                  <span class="text-muted">Not yet</span>
+                {% endif %}
+              </small>
+            </td>
+            
+            <!-- Action Buttons -->
+            <td class="text-center">
+              {% if item.fulfillment_status == 'pending' %}
+                <form action="{{ url_for('sellers.fulfill_item', item_id=item.id) }}" 
+                      method="POST" 
+                      style="display:inline;"
+                      onsubmit="return confirm('Mark this item as fulfilled?');">
+                  <button type="submit" class="btn btn-sm btn-success">
+                    ✓ Fulfill
+                  </button>
+                </form>
+              {% else %}
+                <form action="{{ url_for('sellers.unfulfill_item', item_id=item.id) }}" 
+                      method="POST" 
+                      style="display:inline;"
+                      onsubmit="return confirm('Mark this item as pending again?');">
+                  <button type="submit" class="btn btn-sm btn-outline-secondary">
+                    ↻ Undo
+                  </button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Summary -->
+    <div class="card mt-3">
+      <div class="card-body">
+        <p class="mb-0">
+          <strong>Total items displayed:</strong> {{ order_items|length }}
+          {% if status_filter %}
+            (filtered by: {{ status_filter }})
+          {% endif %}
+        </p>
+      </div>
+    </div>
+
+  {% else %}
+    <!-- Empty State -->
+    <div class="alert alert-secondary">
+      {% if status_filter %}
+        No {{ status_filter }} orders found.
+      {% else %}
+        You have no orders yet.
+      {% endif %}
+    </div>
+  {% endif %}
+
+</div>
+{% endblock %}
