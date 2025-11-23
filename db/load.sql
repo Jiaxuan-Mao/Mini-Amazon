@@ -22,6 +22,15 @@ SELECT pg_catalog.setval('public.inventory_id_seq',
                          (SELECT MAX(id)+1 FROM Inventory),
                          false);
 
+\COPY Orders FROM 'Orders.csv' WITH DELIMITER ',' NULL '' CSV 
+SELECT pg_catalog.setval('public.orders_id_seq',
+                         (SELECT MAX(id)+1 FROM Orders),
+                         false);
+
+\COPY OrderItems FROM 'OrderItems.csv' WITH DELIMITER ',' NULL '' CSV 
+SELECT pg_catalog.setval('public.orderitems_id_seq',
+                         (SELECT MAX(id)+1 FROM OrderItems),
+                         false);
 
 -- =====================
 -- 6. Temporary Cart Loader (with product names)

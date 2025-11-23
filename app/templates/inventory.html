@@ -2,36 +2,267 @@
 {% block title %}My Inventory{% endblock %}
 
 {% block content %}
-<div class="container" style="max-width: 1100px; margin-top: 24px;">
+<div class="container" style="max-width: 1400px; margin-top: 24px;">
   <h2 class="mb-3">Your Inventory</h2>
 
-  {% if items and items|length > 0 %}
-    <div class="table-responsive">
-      <table class="table table-hover table-bordered align-middle">
-        <thead class="table-light">
-          <tr>
-            <th>Product Name</th>
-            <th style="width:120px;">Quantity</th>
-            <th style="width:140px;">Price ($)</th>
-            <th style="width:220px;">Created At</th>
-            <th style="width:220px;">Updated At</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for item in items %}
-          <tr>
-            <td>{{ item.product_name }}</td>
-            <td>{{ item.quantity }}</td>
-            <td>{{ '%.2f'|format(item.price) }}</td>
-            <td>{{ item.created_at }}</td>
-            <td>{{ item.updated_at }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+  <!-- Flash Messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category if category != 'error' else 'danger' }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <!-- Add Product Section -->
+  <div class="card mb-4">
+    <div class="card-header bg-primary text-white">
+      <h5 class="mb-0">➕ Add Product to Inventory</h5>
     </div>
+    <div class="card-body">
+      <ul class="nav nav-tabs mb-3" id="addProductTab" role="tablist">
+        <li class="nav-item">
+          <a class="nav-link active" id="new-product-tab" data-toggle="tab" href="#new-product" role="tab">
+            Create New Product
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" id="existing-product-tab" data-toggle="tab" href="#existing-product" role="tab">
+            Add Existing Product
+          </a>
+        </li>
+      </ul>
+
+      <div class="tab-content" id="addProductTabContent">
+        <!-- Tab 1: Create New Product -->
+        <div class="tab-pane fade show active" id="new-product" role="tabpanel">
+          <form action="{{ url_for('inventory.add_new_product') }}" method="POST">
+            <div class="form-row">
+              <div class="form-group col-md-5">
+                <label for="product_name">Product Name *</label>
+                <input type="text" 
+                       class="form-control" 
+                       id="product_name" 
+                       name="product_name" 
+                       placeholder="e.g., Vanilla Ice Cream"
+                       required>
+                <small class="form-text text-muted">If product exists, it will be added to your inventory.</small>
+              </div>
+              <div class="form-group col-md-3">
+                <label for="new_price">Your Price ($) *</label>
+                <input type="number" 
+                       class="form-control" 
+                       id="new_price" 
+                       name="price" 
+                       step="0.01" 
+                       min="0.01"
+                       placeholder="9.99"
+                       required>
+              </div>
+              <div class="form-group col-md-2">
+                <label for="new_quantity">Quantity *</label>
+                <input type="number" 
+                       class="form-control" 
+                       id="new_quantity" 
+                       name="quantity" 
+                       min="0"
+                       placeholder="10"
+                       required>
+              </div>
+              <div class="form-group col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-success btn-block">Add Product</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tab 2: Add Existing Product -->
+        <div class="tab-pane fade" id="existing-product" role="tabpanel">
+          <form action="{{ url_for('inventory.add_existing_product') }}" method="POST">
+            <div class="form-row">
+              <div class="form-group col-md-5">
+                <label for="product_id">Select Product *</label>
+                <select class="form-control" id="product_id" name="product_id" required>
+                  <option value="">-- Choose a product --</option>
+                  {% for product in all_products %}
+                    <option value="{{ product.id }}">{{ product.name }} (Original: ${{ '%.2f'|format(product.price) }})</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="form-group col-md-3">
+                <label for="existing_price">Your Price ($) *</label>
+                <input type="number" 
+                       class="form-control" 
+                       id="existing_price" 
+                       name="price" 
+                       step="0.01" 
+                       min="0.01"
+                       placeholder="9.99"
+                       required>
+                <small class="form-text text-muted">Set your own price</small>
+              </div>
+              <div class="form-group col-md-2">
+                <label for="existing_quantity">Quantity *</label>
+                <input type="number" 
+                       class="form-control" 
+                       id="existing_quantity" 
+                       name="quantity" 
+                       min="0"
+                       placeholder="10"
+                       required>
+              </div>
+              <div class="form-group col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-success btn-block">Add to Inventory</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inventory Table -->
+  {% if items and items|length > 0 %}
+    <div class="card">
+      <div class="card-header">
+        <h5 class="mb-0">📦 Your Products ({{ items|length }} items)</h5>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover table-bordered mb-0 align-middle">
+            <thead class="table-light">
+              <tr>
+                <th style="width:50px;">ID</th>
+                <th>Product Name</th>
+                <th style="width:120px;">Quantity</th>
+                <th style="width:140px;">Price ($)</th>
+                <th style="width:220px;">Created At</th>
+                <th style="width:220px;">Updated At</th>
+                <th style="width:200px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in items %}
+              <tr>
+                <!-- ID -->
+                <td>{{ item.id }}</td>
+                
+                <!-- Product Name -->
+                <td><strong>{{ item.product_name }}</strong></td>
+                
+                <!-- Quantity with Edit Form -->
+                <td>
+                  <form action="{{ url_for('inventory.update_inventory', id=item.id) }}" 
+                        method="POST" 
+                        class="form-inline"
+                        style="display:inline;">
+                    <input type="number" 
+                           class="form-control form-control-sm" 
+                           name="quantity" 
+                           value="{{ item.quantity }}" 
+                           min="0"
+                           style="width:70px;"
+                           id="qty-{{ item.id }}">
+                    <input type="hidden" name="price" value="{{ item.price }}">
+                  </form>
+                </td>
+                
+                <!-- Price with Edit Form -->
+                <td>
+                  <form action="{{ url_for('inventory.update_inventory', id=item.id) }}" 
+                        method="POST" 
+                        class="form-inline"
+                        style="display:inline;">
+                    <input type="number" 
+                           class="form-control form-control-sm" 
+                           name="price" 
+                           value="{{ '%.2f'|format(item.price) }}" 
+                           step="0.01"
+                           min="0.01"
+                           style="width:90px;"
+                           id="price-{{ item.id }}">
+                    <input type="hidden" name="quantity" value="{{ item.quantity }}">
+                  </form>
+                </td>
+                
+                <!-- Created At -->
+                <td>
+                  <small>{{ item.created_at.strftime('%Y-%m-%d %H:%M') if item.created_at else 'N/A' }}</small>
+                </td>
+                
+                <!-- Updated At -->
+                <td>
+                  <small>{{ item.updated_at.strftime('%Y-%m-%d %H:%M') if item.updated_at else 'N/A' }}</small>
+                </td>
+                
+                <!-- Actions -->
+                <td class="text-center">
+                  <!-- Update Button -->
+                  <button type="button" 
+                          class="btn btn-sm btn-primary"
+                          onclick="document.getElementById('qty-{{ item.id }}').form.submit();">
+                    💾 Update
+                  </button>
+                  
+                  <!-- Delete Button -->
+                  <form action="{{ url_for('inventory.delete_inventory', id=item.id) }}" 
+                        method="POST" 
+                        style="display:inline;"
+                        onsubmit="return confirm('Are you sure you want to remove {{ item.product_name }} from your inventory?');">
+                    <button type="submit" class="btn btn-sm btn-danger">
+                      🗑️ Delete
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="card mt-3">
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-6">
+            <strong>Total Products:</strong> {{ items|length }}
+          </div>
+          <div class="col-md-6">
+            <strong>Total Quantity in Stock:</strong> {{ items|sum(attribute='quantity') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
   {% else %}
-    <div class="alert alert-secondary">You have no inventory items yet.</div>
+    <!-- Empty State -->
+    <div class="alert alert-secondary">
+      <h5>📦 Your inventory is empty</h5>
+      <p class="mb-0">Use the form above to add your first product!</p>
+    </div>
   {% endif %}
+
 </div>
+
+<!-- Add some custom styling for better UX -->
+<style>
+  .form-inline input {
+    margin-right: 5px;
+  }
+  
+  .nav-tabs .nav-link {
+    color: #495057;
+  }
+  
+  .nav-tabs .nav-link.active {
+    font-weight: bold;
+  }
+</style>
 {% endblock %}
