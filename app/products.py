@@ -4,6 +4,7 @@ from flask_login import current_user
 
 from app.models.product import Product
 from app.models.feedback import Feedback
+from app.models.inventory import Inventory
 
 bp = Blueprint('products', __name__, url_prefix='/products')
 
@@ -73,7 +74,10 @@ def product_detail(pid):
     if current_user.is_authenticated:
         my_feedback = Feedback.get_user_product_feedback(current_user.id, pid)
 
-    # 5. 渲染详情页
+    # 5. 获取所有销售此产品的卖家及其库存信息
+    sellers = Inventory.get_all_by_product(pid)
+
+    # 6. 渲染详情页
     return render_template(
         'product_detail.html',
         product=product,
@@ -81,4 +85,5 @@ def product_detail(pid):
         avg_rating=avg_rating,
         review_count=review_count,
         my_feedback=my_feedback,
+        sellers=sellers,
     )

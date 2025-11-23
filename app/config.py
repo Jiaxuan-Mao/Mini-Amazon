@@ -3,14 +3,8 @@ from urllib.parse import quote_plus
 
 
 class Config(object):
-    SECRET_KEY = os.environ.get('SECRET_KEY')
-    SQLALCHEMY_DATABASE_URI = 'postgresql://{}:{}@{}:{}/{}'\
-        .format(os.environ.get('DB_USER'),
-                quote_plus(os.environ.get('DB_PASSWORD')),
-                os.environ.get('DB_HOST'),
-                os.environ.get('DB_PORT'),
-                os.environ.get('DB_NAME'))
+    SECRET_KEY = os.environ.get('SECRET_KEY') or 'dev-secret-key-change-in-production'
+    # Use SQLite instead of PostgreSQL
+    db_path = os.environ.get('DB_PATH', 'amazon.db')
+    SQLALCHEMY_DATABASE_URI = f'sqlite:///{db_path}'
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-
-    print(os.environ.get('DB_USER'))
-    print(os.environ.get('DB_NAME'))

@@ -83,7 +83,7 @@ CREATE TABLE feedback (
 CREATE TABLE feedback_votes (
     uid        INT NOT NULL REFERENCES Users(id),
     fid        INT NOT NULL REFERENCES Feedback(fid) ON DELETE CASCADE,
-    value      INT NOT NULL CHECK (value IN (1)),  -- 目前只做“有用”点赞
+    value      INT NOT NULL CHECK (value IN (1)),  -- 目前只做"有用"点赞
     time_voted TIMESTAMP WITHOUT TIME ZONE NOT NULL
                DEFAULT (current_timestamp AT TIME ZONE 'UTC'),
     PRIMARY KEY (uid, fid)

@@ -146,6 +146,34 @@ WHERE seller_id = :seller_id AND product_id = :product_id
                               seller_id=seller_id,
                               product_id=product_id)
         return len(rows) > 0
+
+    @staticmethod
+    def get_all_by_product(product_id):
+        """
+        Get all inventory items (sellers) for a specific product.
+        Returns inventory items with seller information.
+        """
+        rows = app.db.execute('''
+SELECT i.id, i.seller_id, i.product_id, i.quantity, i.price, 
+       i.created_at, i.updated_at, p.name,
+       u.firstname, u.lastname, u.email
+FROM Inventory i
+JOIN Products p ON i.product_id = p.id
+JOIN Users u ON i.seller_id = u.id
+WHERE i.product_id = :product_id AND i.quantity > 0
+ORDER BY i.price ASC, i.quantity DESC
+''',
+                              product_id=product_id)
+        result = []
+        for row in rows:
+            inv = Inventory(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7])
+            # Add seller info as attributes
+            inv.seller_firstname = row[8]
+            inv.seller_lastname = row[9]
+            inv.seller_email = row[10]
+            inv.seller_name = f"{row[8]} {row[9]}".strip()
+            result.append(inv)
+        return result
     
     def to_dict(self):
         """

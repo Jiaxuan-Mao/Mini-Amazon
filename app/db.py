@@ -1,4 +1,5 @@
 from sqlalchemy import create_engine, text
+import os
 
 
 class DB:
@@ -19,8 +20,21 @@ class DB:
 
     """
     def __init__(self, app):
-        self.engine = create_engine(app.config['SQLALCHEMY_DATABASE_URI'],
-                                    execution_options={"isolation_level": "SERIALIZABLE"})
+        # SQLite doesn't support SERIALIZABLE isolation level in the same way
+        # It uses DEFERRED by default which is effectively serializable
+        uri = app.config['SQLALCHEMY_DATABASE_URI']
+        self.is_sqlite = uri.startswith('sqlite')
+        if self.is_sqlite:
+            self.engine = create_engine(uri, connect_args={"check_same_thread": False})
+        else:
+            self.engine = create_engine(uri, execution_options={"isolation_level": "SERIALIZABLE"})
+    
+    def _get_timestamp(self):
+        """Get timestamp expression for current database"""
+        if self.is_sqlite:
+            return "datetime('now')"
+        else:
+            return "(current_timestamp AT TIME ZONE 'UTC')"
 
     def execute(self, sqlstr, **kwargs):
         """Execute a single SQL statement sqlstr.
