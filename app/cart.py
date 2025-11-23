@@ -3,7 +3,7 @@ from flask import Blueprint, jsonify, request, render_template, redirect, url_fo
 from flask_login import login_required, current_user
 from .models.cart import Cart
 
-bp = Blueprint('cart', __name__)
+bp = Blueprint('cart', __name__, url_prefix='/cart')
 
 def _serialize_cart_items(cart_items):
     return [{
@@ -117,3 +117,17 @@ def get_my_cart_api():
 @login_required
 def get_user_cart_api(user_id: int):
     return get_my_cart_api()
+
+
+@bp.route('/add', methods=['POST'])
+@login_required
+def add():
+    inventory_id = request.form.get('inventory_id', type=int)
+    qty = request.form.get('qty', type=int)
+
+    if not inventory_id or not qty:
+        return redirect(request.referrer)
+
+    Cart.add_item(current_user.id, inventory_id, qty)
+
+    return redirect(request.referrer)
