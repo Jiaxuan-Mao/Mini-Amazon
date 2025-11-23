@@ -151,3 +151,39 @@ ORDER BY i.price ASC
 ''', pid=product_id)
 
         return [Inventory(*row) for row in rows]
+
+    @staticmethod
+    def check_availability(inventory_id, requested_quantity):
+        """
+        Check if inventory has enough quantity available.
+        Returns True if available, False otherwise.
+        """
+        rows = app.db.execute('''
+SELECT quantity
+FROM Inventory
+WHERE id = :inventory_id AND quantity >= :requested_quantity
+''',
+                              inventory_id=inventory_id,
+                              requested_quantity=requested_quantity)
+        return len(rows) > 0
+
+    @staticmethod
+    def deduct_quantity(inventory_id, quantity):
+        """
+        Deduct quantity from inventory.
+        Returns True if successful, False otherwise.
+        """
+        try:
+            rows = app.db.execute('''
+UPDATE Inventory
+SET quantity = quantity - :quantity,
+    updated_at = (current_timestamp AT TIME ZONE 'UTC')
+WHERE id = :inventory_id AND quantity >= :quantity
+RETURNING id
+''',
+                                  inventory_id=inventory_id,
+                                  quantity=quantity)
+            return len(rows) > 0
+        except Exception as e:
+            print(f"Error deducting inventory: {str(e)}")
+            return False

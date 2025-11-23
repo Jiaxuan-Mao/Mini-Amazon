@@ -72,26 +72,40 @@
             </a>
 
             {% if current_user.is_authenticated %}
-              <!-- Cart -->
+              <!-- My Account (所有用户) -->
               <a class="list-group-item list-group-item-action
-                        {% if request.endpoint in ['cart.get_my_cart', 'cart.update_qty', 'cart.toggle_save', 'cart.remove_item'] %}
-                            active text-dark bg-light
-                        {% else %}bg-dark text-white{% endif %}"
-                 href="{{ url_for('cart.get_my_cart') }}">🧺 Cart</a>
+                        {% if request.endpoint == 'users.account' %}active text-dark bg-light{% else %}bg-dark text-white{% endif %}"
+                 href="{{ url_for('users.account') }}">👤 My Account</a>
 
-              <!-- My Inventory -->
-              <a class="list-group-item list-group-item-action
-                        {% if request.endpoint == 'inventory.inventory_view' %}
-                            active text-dark bg-light
-                        {% else %}bg-dark text-white{% endif %}"
-                 href="{{ url_for('inventory.inventory_view') }}">📦 My Inventory</a>
+              {% if current_user.role == 'buyer' %}
+                <!-- Buyer-only features -->
+                <!-- My Purchases -->
+                <a class="list-group-item list-group-item-action
+                          {% if request.endpoint == 'users.my_purchases' %}active text-dark bg-light{% else %}bg-dark text-white{% endif %}"
+                   href="{{ url_for('users.my_purchases') }}">📜 My Purchases</a>
 
-              <!-- Order Fulfillment (新增) -->
-              <a class="list-group-item list-group-item-action
-                        {% if request.endpoint in ['sellers.view_orders', 'sellers.order_detail'] %}
-                            active text-dark bg-light
-                        {% else %}bg-dark text-white{% endif %}"
-                 href="{{ url_for('sellers.view_orders') }}">📋 Order Fulfillment</a>
+                <!-- Cart -->
+                <a class="list-group-item list-group-item-action
+                          {% if request.endpoint in ['cart.get_my_cart', 'cart.update_qty', 'cart.toggle_save', 'cart.remove_item', 'cart.checkout', 'cart.checkout_confirmation'] %}
+                              active text-dark bg-light
+                          {% else %}bg-dark text-white{% endif %}"
+                   href="{{ url_for('cart.get_my_cart') }}">🧺 Cart</a>
+              {% elif current_user.role == 'seller' %}
+                <!-- Seller-only features -->
+                <!-- My Inventory -->
+                <a class="list-group-item list-group-item-action
+                          {% if request.endpoint == 'inventory.inventory_view' %}
+                              active text-dark bg-light
+                          {% else %}bg-dark text-white{% endif %}"
+                   href="{{ url_for('inventory.inventory_view') }}">📦 My Inventory</a>
+
+                <!-- Order Fulfillment -->
+                <a class="list-group-item list-group-item-action
+                          {% if request.endpoint in ['sellers.view_orders', 'sellers.order_detail'] %}
+                              active text-dark bg-light
+                          {% else %}bg-dark text-white{% endif %}"
+                   href="{{ url_for('sellers.view_orders') }}">📋 Order Fulfillment</a>
+              {% endif %}
             {% endif %}
           </div>
         {% endblock %}

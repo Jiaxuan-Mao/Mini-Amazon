@@ -47,6 +47,30 @@ ORDER BY created_at DESC
                               buyer_id=buyer_id)
         return [Order(*row) for row in rows]
 
+    @staticmethod
+    def create(buyer_id, total_amount, order_status='pending'):
+        """
+        Create a new order.
+        Returns the created Order object or None if failed.
+        """
+        try:
+            rows = app.db.execute('''
+INSERT INTO Orders (buyer_id, total_amount, order_status, created_at, updated_at)
+VALUES (:buyer_id, :total_amount, :order_status, 
+        (current_timestamp AT TIME ZONE 'UTC'),
+        (current_timestamp AT TIME ZONE 'UTC'))
+RETURNING id, buyer_id, total_amount, order_status, created_at, updated_at
+''',
+                                  buyer_id=buyer_id,
+                                  total_amount=total_amount,
+                                  order_status=order_status)
+            if rows:
+                return Order(*rows[0])
+            return None
+        except Exception as e:
+            print(f"Error creating order: {str(e)}")
+            return None
+
 
 class OrderItem:
     """
@@ -55,7 +79,7 @@ class OrderItem:
     This is what sellers need to fulfill!
     """
     
-    def __init__(self, id, order_id, product_id, seller_id, quantity, 
+    def __init__(self, id, order_id, inventory_id, product_id, seller_id, quantity, 
                  unit_price, fulfillment_status, fulfilled_at, created_at,
                  product_name=None, buyer_name=None, buyer_address=None):
         """
@@ -64,6 +88,7 @@ class OrderItem:
         """
         self.id = id
         self.order_id = order_id
+        self.inventory_id = inventory_id
         self.product_id = product_id
         self.seller_id = seller_id
         self.quantity = quantity
@@ -82,7 +107,7 @@ class OrderItem:
         Get a single order item by its ID.
         """
         rows = app.db.execute('''
-SELECT id, order_id, product_id, seller_id, quantity, unit_price,
+SELECT id, order_id, inventory_id, product_id, seller_id, quantity, unit_price,
        fulfillment_status, fulfilled_at, created_at
 FROM OrderItems
 WHERE id = :id
@@ -91,15 +116,46 @@ WHERE id = :id
         return OrderItem(*(rows[0])) if rows else None
 
     @staticmethod
+    def create(order_id, inventory_id, product_id, seller_id, quantity, unit_price):
+        """
+        Create a new order item.
+        Returns the created OrderItem object or None if failed.
+        """
+        try:
+            subtotal = quantity * unit_price
+            rows = app.db.execute('''
+INSERT INTO OrderItems (order_id, inventory_id, product_id, seller_id, quantity, 
+                        unit_price, subtotal, fulfillment_status, created_at)
+VALUES (:order_id, :inventory_id, :product_id, :seller_id, :quantity, 
+        :unit_price, :subtotal, 'pending', 
+        (current_timestamp AT TIME ZONE 'UTC'))
+RETURNING id, order_id, inventory_id, product_id, seller_id, quantity, unit_price,
+          fulfillment_status, fulfilled_at, created_at
+''',
+                                  order_id=order_id,
+                                  inventory_id=inventory_id,
+                                  product_id=product_id,
+                                  seller_id=seller_id,
+                                  quantity=quantity,
+                                  unit_price=unit_price,
+                                  subtotal=subtotal)
+            if rows:
+                return OrderItem(*rows[0])
+            return None
+        except Exception as e:
+            print(f"Error creating order item: {str(e)}")
+            return None
+
+    @staticmethod
     def get_all_by_order(order_id):
         """
         Get all items for a specific order.
         Useful for buyers viewing their order details.
         """
         rows = app.db.execute('''
-SELECT oi.id, oi.order_id, oi.product_id, oi.seller_id, oi.quantity, 
+SELECT oi.id, oi.order_id, oi.inventory_id, oi.product_id, oi.seller_id, oi.quantity, 
        oi.unit_price, oi.fulfillment_status, oi.fulfilled_at, oi.created_at,
-       p.name
+       p.name, NULL, NULL
 FROM OrderItems oi
 JOIN Products p ON oi.product_id = p.id
 WHERE oi.order_id = :order_id
@@ -124,7 +180,7 @@ ORDER BY oi.created_at
         """
         if status:
             rows = app.db.execute('''
-SELECT oi.id, oi.order_id, oi.product_id, oi.seller_id, oi.quantity, 
+SELECT oi.id, oi.order_id, oi.inventory_id, oi.product_id, oi.seller_id, oi.quantity, 
        oi.unit_price, oi.fulfillment_status, oi.fulfilled_at, oi.created_at,
        p.name, u.firstname || ' ' || u.lastname, u.email
 FROM OrderItems oi
@@ -137,9 +193,12 @@ ORDER BY oi.created_at DESC
 ''',
                                   seller_id=seller_id,
                                   status=status)
+            # Map rows to OrderItem constructor: id, order_id, inventory_id, product_id, seller_id, quantity, 
+            # unit_price, fulfillment_status, fulfilled_at, created_at, product_name, buyer_name, buyer_address
+            return [OrderItem(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12]) for row in rows]
         else:
             rows = app.db.execute('''
-SELECT oi.id, oi.order_id, oi.product_id, oi.seller_id, oi.quantity, 
+SELECT oi.id, oi.order_id, oi.inventory_id, oi.product_id, oi.seller_id, oi.quantity, 
        oi.unit_price, oi.fulfillment_status, oi.fulfilled_at, oi.created_at,
        p.name, u.firstname || ' ' || u.lastname, u.email
 FROM OrderItems oi
@@ -150,7 +209,9 @@ WHERE oi.seller_id = :seller_id
 ORDER BY oi.created_at DESC
 ''',
                                   seller_id=seller_id)
-        return [OrderItem(*row) for row in rows]
+        # Map rows to OrderItem constructor: id, order_id, inventory_id, product_id, seller_id, quantity, 
+        # unit_price, fulfillment_status, fulfilled_at, created_at, product_name, buyer_name, buyer_address
+        return [OrderItem(row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12]) for row in rows]
 
     @staticmethod
     def fulfill(id):

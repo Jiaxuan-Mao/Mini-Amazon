@@ -1,1 +1,3 @@
-0,icecream@tastes.good,pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb,Joey,Shmoey
+0,icecream@tastes.good,pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb,Joey,Shmoey,buyer
+1,seller@test.com,pbkdf2:sha256:600000$bGcxlAHeU5M0WypY$8c4798463b9228a54227dbcf668155c145120649d15208d2ca9e8d2f9bcd1b66,Test,Seller,seller
+2,icecream@tastes.bad,pbkdf2:sha256:260000$1GvmeoAkcWb89TyU$5f711eafb243c1c1a884715dd9bd6d185f29ccd3dab59ad19cc201a7260091cb,Joe,Shmoey,buyer

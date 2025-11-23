@@ -83,12 +83,11 @@ class Cart:
         if qty == 0:
             raise ValueError("qty must be >= 1")
 
-        timestamp_expr = "datetime('now')" if app.db.is_sqlite else "(current_timestamp AT TIME ZONE 'UTC')"
         app.db.execute(
-            f"""
+            """
             UPDATE carts
                SET qty = :qty,
-                   updated_at = {timestamp_expr}
+                   updated_at = (current_timestamp AT TIME ZONE 'UTC')
              WHERE buyer_id = :buyer_id
                AND inventory_id = :inventory_id
             """,
@@ -101,12 +100,11 @@ class Cart:
         buyer_id = Cart._ensure_pos_int(buyer_id, "buyer_id")
         inventory_id = Cart._ensure_pos_int(inventory_id, "inventory_id")
 
-        timestamp_expr = "datetime('now')" if app.db.is_sqlite else "(current_timestamp AT TIME ZONE 'UTC')"
         app.db.execute(
-            f"""
+            """
             UPDATE carts
                SET is_saved_for_later = :saved,
-                   updated_at = {timestamp_expr}
+                   updated_at = (current_timestamp AT TIME ZONE 'UTC')
              WHERE buyer_id = :buyer_id
                AND inventory_id = :inventory_id
             """,
@@ -129,162 +127,43 @@ class Cart:
         )
 
     @staticmethod
-    def add_item(buyer_id: int, inventory_id: int, qty: int) -> bool:
-        """
-        Add an item to cart. If item already exists, update quantity.
-        Returns True if successful, False otherwise.
-        """
+    def add_item(buyer_id: int, inventory_id: int, qty: int) -> None:
+        """添加商品到购物车，如果已存在则更新数量"""
         buyer_id = Cart._ensure_pos_int(buyer_id, "buyer_id")
         inventory_id = Cart._ensure_pos_int(inventory_id, "inventory_id")
         qty = Cart._ensure_pos_int(qty, "qty")
-        if qty <= 0:
+        if qty == 0:
             raise ValueError("qty must be >= 1")
 
-        # Check if item already in cart
-        existing = app.db.execute(
+        app.db.execute(
             """
-            SELECT qty FROM carts
-            WHERE buyer_id = :buyer_id AND inventory_id = :inventory_id
+            INSERT INTO carts (buyer_id, product_id, inventory_id, qty, is_saved_for_later, created_at, updated_at)
+            SELECT 
+                :buyer_id,
+                i.product_id,
+                :inventory_id,
+                :qty,
+                FALSE,
+                (current_timestamp AT TIME ZONE 'UTC'),
+                (current_timestamp AT TIME ZONE 'UTC')
+            FROM inventory i
+            WHERE i.id = :inventory_id
+            ON CONFLICT (buyer_id, inventory_id)
+            DO UPDATE SET
+                qty = carts.qty + :qty,
+                updated_at = (current_timestamp AT TIME ZONE 'UTC')
             """,
-            buyer_id=buyer_id, inventory_id=inventory_id
+            buyer_id=buyer_id, inventory_id=inventory_id, qty=qty
         )
 
-        if existing:
-            # Update quantity
-            new_qty = existing[0][0] + qty
-            app.db.execute(
-                """
-                UPDATE carts
-                   SET qty = :qty,
-                       updated_at = (current_timestamp AT TIME ZONE 'UTC')
-                 WHERE buyer_id = :buyer_id
-                   AND inventory_id = :inventory_id
-                """,
-                buyer_id=buyer_id, inventory_id=inventory_id, qty=new_qty
-            )
-        else:
-            # Get product_id from inventory
-            inv_rows = app.db.execute(
-                """
-                SELECT product_id FROM inventory WHERE id = :inventory_id
-                """,
-                inventory_id=inventory_id
-            )
-            if not inv_rows:
-                return False
-            product_id = inv_rows[0][0]
-
-            # Insert new item
-            false_value = "0" if app.db.is_sqlite else "FALSE"
-            app.db.execute(
-                f"""
-                INSERT INTO carts (buyer_id, product_id, inventory_id, qty, is_saved_for_later)
-                VALUES (:buyer_id, :product_id, :inventory_id, :qty, {false_value})
-                """,
-                buyer_id=buyer_id, product_id=product_id, 
-                inventory_id=inventory_id, qty=qty
-            )
-        return True
-
     @staticmethod
-    def checkout(buyer_id: int) -> dict:
-        """
-        Checkout cart: validate inventory, create purchases, update inventory, clear cart.
-        Returns dict with 'success' (bool) and 'message' (str) or 'purchases' (list).
-        """
+    def clear(buyer_id: int) -> None:
+        """清空购物车（只删除非 saved_for_later 的商品）"""
         buyer_id = Cart._ensure_pos_int(buyer_id, "buyer_id")
-        
-        # Get all cart items (not saved for later)
-        cart_items = Cart.get_cart_for_user(buyer_id, saved_for_later=False)
-        
-        if not cart_items:
-            return {'success': False, 'message': 'Cart is empty.'}
-
-        # Validate all items before processing
-        from app.models.inventory import Inventory
-        validation_errors = []
-        for item in cart_items:
-            inv = Inventory.get(item.inventory_id)
-            if not inv:
-                validation_errors.append(f"Product {item.product_name} from seller {item.seller_name} is no longer available.")
-                continue
-            if inv.quantity < item.qty:
-                validation_errors.append(f"Not enough stock for {item.product_name} from {item.seller_name}. Available: {inv.quantity}, Requested: {item.qty}")
-            if inv.price != item.product_price:
-                validation_errors.append(f"Price changed for {item.product_name} from {item.seller_name}. New price: ${inv.price:.2f}")
-
-        if validation_errors:
-            return {'success': False, 'message': '; '.join(validation_errors)}
-
-        # All validations passed, process the order
-        # Use a transaction to ensure atomicity
-        from sqlalchemy import text
-        purchases_created = []
-        
-        try:
-            with app.db.engine.begin() as conn:
-                # Process each cart item
-                for item in cart_items:
-                    # Get current inventory info
-                    inv_rows = conn.execute(text("""
-                        SELECT quantity, price FROM inventory WHERE id = :inventory_id
-                    """), {'inventory_id': item.inventory_id}).fetchall()
-                    
-                    if not inv_rows or inv_rows[0][0] < item.qty:
-                        raise ValueError(f"Insufficient inventory for {item.product_name}")
-                    
-                    # Update inventory
-                    timestamp_expr = "datetime('now')" if app.db.is_sqlite else "(current_timestamp AT TIME ZONE 'UTC')"
-                    conn.execute(text(f"""
-                        UPDATE inventory 
-                        SET quantity = quantity - :qty,
-                            updated_at = {timestamp_expr}
-                        WHERE id = :inventory_id
-                    """), {'qty': item.qty, 'inventory_id': item.inventory_id})
-                    
-                    # Create purchase records (one per unit, since Purchases table has no quantity field)
-                    # SQLite doesn't support RETURNING, so we need to get the last insert id
-                    for _ in range(item.qty):
-                        if app.db.is_sqlite:
-                            # SQLite: use lastrowid
-                            result = conn.execute(text("""
-                                INSERT INTO Purchases (uid, pid, time_purchased)
-                                VALUES (:uid, :pid, datetime('now'))
-                            """), {'uid': buyer_id, 'pid': item.product_id})
-                            purchase_id = result.lastrowid
-                            # Fetch the inserted row
-                            purchase_rows = conn.execute(text("""
-                                SELECT id, uid, pid, time_purchased
-                                FROM Purchases WHERE id = :id
-                            """), {'id': purchase_id}).fetchall()
-                        else:
-                            # PostgreSQL: use RETURNING
-                            purchase_rows = conn.execute(text("""
-                                INSERT INTO Purchases (uid, pid, time_purchased)
-                                VALUES (:uid, :pid, current_timestamp AT TIME ZONE 'UTC')
-                                RETURNING id, uid, pid, time_purchased
-                            """), {'uid': buyer_id, 'pid': item.product_id}).fetchall()
-                        
-                        purchases_created.append({
-                            'id': purchase_rows[0][0],
-                            'product_id': item.product_id,
-                            'product_name': item.product_name,
-                            'quantity': 1,
-                            'price': float(item.product_price),
-                            'seller_name': item.seller_name
-                        })
-                
-                # Clear cart (only items that were checked out)
-                for item in cart_items:
-                    conn.execute(text("""
-                        DELETE FROM carts
-                        WHERE buyer_id = :buyer_id AND inventory_id = :inventory_id
-                    """), {'buyer_id': buyer_id, 'inventory_id': item.inventory_id})
-            
-            return {
-                'success': True,
-                'message': f'Successfully placed order for {len(purchases_created)} item(s).',
-                'purchases': purchases_created
-            }
-        except Exception as e:
-            return {'success': False, 'message': f'Error during checkout: {str(e)}'}
+        app.db.execute(
+            """
+            DELETE FROM carts
+            WHERE buyer_id = :buyer_id AND is_saved_for_later = FALSE
+            """,
+            buyer_id=buyer_id
+        )

@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import current_user, login_required
 from .models import Order, OrderItem
+from .decorators import seller_required
 from flask import current_app as app
 
 bp = Blueprint('sellers', __name__, url_prefix='/sellers')
@@ -12,6 +13,7 @@ bp = Blueprint('sellers', __name__, url_prefix='/sellers')
 
 @bp.route('/orders')
 @login_required
+@seller_required
 def view_orders():
     """
     View all orders for the current seller.
@@ -42,6 +44,7 @@ def view_orders():
 
 @bp.route('/orders/<int:order_id>')
 @login_required
+@seller_required
 def order_detail(order_id):
     """
     View details of a specific order (only items for this seller).
@@ -78,6 +81,7 @@ def order_detail(order_id):
 
 @bp.route('/fulfill/<int:item_id>', methods=['POST'])
 @login_required
+@seller_required
 def fulfill_item(item_id):
     """
     Mark an order item as fulfilled.
@@ -118,6 +122,7 @@ def fulfill_item(item_id):
 
 @bp.route('/unfulfill/<int:item_id>', methods=['POST'])
 @login_required
+@seller_required
 def unfulfill_item(item_id):
     """
     Mark an order item as pending (undo fulfillment).
@@ -163,6 +168,7 @@ WHERE id = :id
 
 @bp.route('/api/orders')
 @login_required
+@seller_required
 def api_orders():
     """
     JSON endpoint for seller's orders.
@@ -181,6 +187,7 @@ def api_orders():
 
 @bp.route('/api/fulfill/<int:item_id>', methods=['POST'])
 @login_required
+@seller_required
 def api_fulfill_item(item_id):
     """
     JSON endpoint for fulfilling an order item.

@@ -87,6 +87,13 @@ def product_detail(pid):
     # -----------------------------------------
     sellers = Inventory.get_sellers_for_product(pid)
 
+    # Get category name
+    category_name = "Uncategorized"
+    if product.category_id:
+        category = Category.get(product.category_id)
+        if category:
+            category_name = category.name
+
     return render_template(
         "product_detail.html",
         product=product,
@@ -95,4 +102,5 @@ def product_detail(pid):
         review_count=review_count,
         my_feedback=my_feedback,
         sellers=sellers,
+        category_name=category_name,
     )

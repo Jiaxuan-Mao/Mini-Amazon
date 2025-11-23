@@ -94,14 +94,22 @@
                             <b>Stock:</b> {{ s.quantity }}
                         </p>
 
+                        {% if current_user.is_authenticated and current_user.role == 'buyer' %}
                         <form method="post" action="{{ url_for('cart.add') }}">
                             <input type="hidden" name="inventory_id" value="{{ s.id }}">
                             <div class="input-group">
                                 <input type="number" class="form-control" min="1"
-                                       max="{{ s.quantity }}" value="1" name="qty">
-                                <button class="btn btn-primary">Add to Cart</button>
+                                       max="{{ s.quantity }}" value="1" name="qty" required>
+                                <button type="submit" class="btn btn-primary">Add to Cart</button>
                             </div>
                         </form>
+                        {% elif current_user.is_authenticated and current_user.role == 'seller' %}
+                        <p class="text-muted small">Sellers cannot add items to cart</p>
+                        {% else %}
+                        <p class="text-muted small">
+                            <a href="{{ url_for('users.login') }}" class="btn btn-sm btn-outline-primary">Login to Add to Cart</a>
+                        </p>
+                        {% endif %}
 
                     </div>
                 </div>
@@ -109,8 +117,12 @@
             {% endfor %}
         </div>
     {% else %}
-        <p>No sellers currently offer this product.</p>
+        <div class="alert alert-warning">
+            <strong>⚠️ No sellers currently offer this product.</strong><br>
+            <small>This product is not available for purchase at the moment. Please check back later or browse other products.</small>
+        </div>
     {% endif %}
+
 
     <hr>
 

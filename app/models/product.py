@@ -41,6 +41,23 @@ class Product:
 
         return Product(*rows[0]) if rows else None
 
+    # ========== GET PRODUCT BY NAME ==========
+    @staticmethod
+    def get_by_name(name):
+        """Get a product by its name. Returns Product object or None if not found."""
+        rows = app.db.execute('''
+            SELECT p.id, p.name, p.price, p.available, p.description, p.image_url, p.category_id,
+                   COALESCE(AVG(f.rating), 0) AS avg_rating,
+                   COUNT(f.rating) AS review_count
+            FROM Products p
+            LEFT JOIN Feedback f
+                ON f.target_type='product' AND f.target_id=p.id
+            WHERE p.name = :name
+            GROUP BY p.id
+        ''', name=name)
+
+        return Product(*rows[0]) if rows else None
+
     # ========== GET ALL PRODUCTS ==========
     @staticmethod
     def get_all(available=True):
@@ -114,7 +131,7 @@ class Product:
 
     # ========== CREATE PRODUCT ==========
     @staticmethod
-    def create(name, price, description, image_url, category_id, available=True):
+    def create(name, price, description='', image_url='', category_id=None, available=True):
         rows = app.db.execute('''
             INSERT INTO Products(name, price, available, description, image_url, category_id)
             VALUES(:name, :price, :available, :description, :image_url, :category_id)

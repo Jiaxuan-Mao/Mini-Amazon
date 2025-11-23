@@ -2,16 +2,16 @@ from flask import current_app as app
 
 
 class Purchase:
-    def __init__(self, id, uid, pid, time_purchased):
+    def __init__(self, id, user_id, product_id, time_purchased):
         self.id = id
-        self.uid = uid
-        self.pid = pid
+        self.user_id = user_id
+        self.product_id = product_id
         self.time_purchased = time_purchased
 
     @staticmethod
     def get(id):
         rows = app.db.execute('''
-SELECT id, uid, pid, time_purchased
+SELECT id, user_id, product_id, time_purchased
 FROM Purchases
 WHERE id = :id
 ''',
@@ -19,14 +19,14 @@ WHERE id = :id
         return Purchase(*(rows[0])) if rows else None
 
     @staticmethod
-    def get_all_by_uid_since(uid, since):
+    def get_all_by_uid_since(user_id, since):
         rows = app.db.execute('''
-SELECT id, uid, pid, time_purchased
+SELECT id, user_id, product_id, time_purchased
 FROM Purchases
-WHERE uid = :uid
+WHERE user_id = :user_id
 AND time_purchased >= :since
 ORDER BY time_purchased DESC
 ''',
-                              uid=uid,
+                              user_id=user_id,
                               since=since)
         return [Purchase(*row) for row in rows]
