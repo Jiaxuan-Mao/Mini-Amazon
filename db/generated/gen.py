@@ -5,6 +5,7 @@ from faker import Faker
 num_users = 100
 num_products = 2000
 num_purchases = 2500
+seller_ratio = 0.10
 
 Faker.seed(0)
 fake = Faker()
@@ -14,23 +15,58 @@ def get_csv_writer(f):
     return csv.writer(f, dialect='unix')
 
 
-def gen_users(num_users):
-    with open('Users.csv', 'w') as f:
+def gen_users(num_users, seller_ratio):
+    """
+    Fixed allocation seller/buyer：
+    #seller_count  uid = seller
+    else = buyer
+
+    sequence：
+    id, email, password, firstname, lastname, role, address, balance
+    """
+    seller_count = int(num_users * seller_ratio)
+
+    with open("Users.csv", "w") as f:
         writer = get_csv_writer(f)
-        print('Users...', end=' ', flush=True)
+        print("Users...", end=" ", flush=True)
+
         for uid in range(num_users):
             if uid % 10 == 0:
-                print(f'{uid}', end=' ', flush=True)
+                print(f"{uid}", end=" ", flush=True)
+
+            # Basic Information
             profile = fake.profile()
-            email = profile['mail']
-            plain_password = f'pass{uid}'
-            password = generate_password_hash(plain_password)
-            name_components = profile['name'].split(' ')
-            firstname = name_components[0]
-            lastname = name_components[-1]
-            writer.writerow([uid, email, password, firstname, lastname])
-        print(f'{num_users} generated')
-    return
+            email = profile["mail"]
+            password = generate_password_hash(f"pass{uid}")
+            firstname = profile["name"].split()[0]
+            lastname = profile["name"].split()[-1]
+
+            # Fixed role: Previously seller_count was seller
+            role = "seller" if uid < seller_count else "buyer"
+
+            # Address Logic
+            if role == "buyer":
+                address = fake.address().replace("\n", ", ")
+            else:  # seller
+                address = f"Seller Warehouse #{uid}"
+
+            # Balance Logic
+            balance = round(fake.random_number(digits=4) / 100, 2) if role == "buyer" else 0.00
+
+            writer.writerow([
+                uid,
+                email,
+                password,
+                firstname,
+                lastname,
+                role,
+                address,
+                balance
+            ])
+
+        print(f"{num_users} generated. Sellers: {seller_count}, Buyers: {num_users - seller_count}")
+
+    return list(range(seller_count))  # Return seller UID list
 
 
 def gen_products(num_products):
