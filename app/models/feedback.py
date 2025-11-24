@@ -195,20 +195,36 @@ class Feedback:
         return (float(avg_rating) if avg_rating is not None else 0.0,
                 count)
 
-    # ========= 只允许“买过这个 seller 的人”评价 =========
+    # ========= 只允许"买过这个 seller 的人"评价 =========
     @staticmethod
     def user_has_purchased_from_seller(uid, sid) -> bool:
+        # Check both OrderItems (new system) and Purchases (legacy)
+        # First check OrderItems
+        rows = app.db.execute("""
+            SELECT EXISTS (
+                SELECT 1
+                FROM OrderItems oi
+                JOIN Orders o ON oi.order_id = o.id
+                WHERE o.buyer_id = :uid
+                  AND oi.seller_id = :sid
+            )
+        """, uid=uid, sid=sid)
+        
+        if rows and rows[0][0]:
+            return True
+        
+        # Also check Purchases table (legacy data) - use user_id instead of uid
         rows = app.db.execute("""
             SELECT EXISTS (
                 SELECT 1
                 FROM Purchases pu
                 JOIN Inventory i ON pu.pid = i.product_id
-                WHERE pu.uid      = :uid
+                WHERE pu.user_id = :uid
                   AND i.seller_id = :sid
             )
         """, uid=uid, sid=sid)
 
-        return bool(rows[0][0])
+        return bool(rows[0][0]) if rows else False
 
     # ========= Helpful 投票 =========
     @staticmethod

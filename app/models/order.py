@@ -47,6 +47,102 @@ ORDER BY created_at DESC
                               buyer_id=buyer_id)
         return [Order(*row) for row in rows]
 
+    @staticmethod
+    def create_from_cart(buyer_id):
+        """
+        Create an order from the buyer's cart items.
+        This will:
+        1. Get all cart items (not saved for later)
+        2. Create an Order
+        3. Create OrderItems for each cart item
+        4. Update inventory quantities
+        5. Clear the cart
+        
+        Returns:
+            Order object if successful, None otherwise
+        """
+        from .cart import Cart
+        
+        # Get cart items
+        cart_items = Cart.get_cart_for_user(buyer_id, saved_for_later=False)
+        if not cart_items:
+            raise ValueError("Cart is empty")
+        
+        # Calculate total
+        total_amount = sum(item.product_price * item.qty for item in cart_items)
+        
+        # Create order
+        order_rows = app.db.execute('''
+INSERT INTO Orders (buyer_id, total_amount, order_status, created_at, updated_at)
+VALUES (:buyer_id, :total_amount, 'pending', 
+        (current_timestamp AT TIME ZONE 'UTC'),
+        (current_timestamp AT TIME ZONE 'UTC'))
+RETURNING id, buyer_id, total_amount, order_status, created_at, updated_at
+''',
+                                    buyer_id=buyer_id,
+                                    total_amount=total_amount)
+        
+        if not order_rows:
+            raise ValueError("Failed to create order")
+        
+        order_id = order_rows[0][0]
+        
+        # Create order items and update inventory
+        for item in cart_items:
+            # Get inventory info to get seller_id
+            inv_rows = app.db.execute('''
+SELECT seller_id, quantity, price
+FROM inventory
+WHERE id = :inventory_id
+''',
+                                      inventory_id=item.inventory_id)
+            
+            if not inv_rows:
+                raise ValueError(f"Inventory item {item.inventory_id} not found")
+            
+            seller_id = inv_rows[0][0]
+            current_inv_qty = inv_rows[0][1]
+            
+            # Check inventory is still sufficient
+            if current_inv_qty < item.qty:
+                raise ValueError(f"Insufficient inventory for product {item.product_name}")
+            
+            # Create order item
+            subtotal = item.qty * item.product_price
+            app.db.execute('''
+INSERT INTO OrderItems (order_id, inventory_id, product_id, seller_id, quantity, unit_price, 
+                        subtotal, fulfillment_status, created_at)
+VALUES (:order_id, :inventory_id, :product_id, :seller_id, :quantity, :unit_price, 
+        :subtotal, 'pending', (current_timestamp AT TIME ZONE 'UTC'))
+''',
+                          order_id=order_id,
+                          inventory_id=item.inventory_id,
+                          product_id=item.product_id,
+                          seller_id=seller_id,
+                          quantity=item.qty,
+                          unit_price=item.product_price,
+                          subtotal=subtotal)
+            
+            # Update inventory quantity
+            app.db.execute('''
+UPDATE inventory
+SET quantity = quantity - :qty,
+    updated_at = (current_timestamp AT TIME ZONE 'UTC')
+WHERE id = :inventory_id
+''',
+                          qty=item.qty,
+                          inventory_id=item.inventory_id)
+        
+        # Clear the cart (remove items that were checked out)
+        app.db.execute('''
+DELETE FROM carts
+WHERE buyer_id = :buyer_id AND is_saved_for_later = FALSE
+''',
+                      buyer_id=buyer_id)
+        
+        # Return the created order
+        return Order.get(order_id)
+
 
 class OrderItem:
     """
@@ -55,8 +151,8 @@ class OrderItem:
     This is what sellers need to fulfill!
     """
     
-    def __init__(self, id, order_id, product_id, seller_id, quantity, 
-                 unit_price, fulfillment_status, fulfilled_at, created_at,
+    def __init__(self, id, order_id, inventory_id, product_id, seller_id, quantity, 
+                 unit_price, subtotal, fulfillment_status, fulfilled_at, created_at,
                  product_name=None, buyer_name=None, buyer_address=None):
         """
         Constructor - maps to OrderItems table columns
@@ -64,10 +160,12 @@ class OrderItem:
         """
         self.id = id
         self.order_id = order_id
+        self.inventory_id = inventory_id
         self.product_id = product_id
         self.seller_id = seller_id
         self.quantity = quantity
         self.unit_price = unit_price
+        self.subtotal = subtotal
         self.fulfillment_status = fulfillment_status
         self.fulfilled_at = fulfilled_at
         self.created_at = created_at
@@ -82,8 +180,8 @@ class OrderItem:
         Get a single order item by its ID.
         """
         rows = app.db.execute('''
-SELECT id, order_id, product_id, seller_id, quantity, unit_price,
-       fulfillment_status, fulfilled_at, created_at
+SELECT id, order_id, inventory_id, product_id, seller_id, quantity, unit_price,
+       subtotal, fulfillment_status, fulfilled_at, created_at
 FROM OrderItems
 WHERE id = :id
 ''',
@@ -97,8 +195,8 @@ WHERE id = :id
         Useful for buyers viewing their order details.
         """
         rows = app.db.execute('''
-SELECT oi.id, oi.order_id, oi.product_id, oi.seller_id, oi.quantity, 
-       oi.unit_price, oi.fulfillment_status, oi.fulfilled_at, oi.created_at,
+SELECT oi.id, oi.order_id, oi.inventory_id, oi.product_id, oi.seller_id, oi.quantity, 
+       oi.unit_price, oi.subtotal, oi.fulfillment_status, oi.fulfilled_at, oi.created_at,
        p.name
 FROM OrderItems oi
 JOIN Products p ON oi.product_id = p.id
@@ -124,8 +222,8 @@ ORDER BY oi.created_at
         """
         if status:
             rows = app.db.execute('''
-SELECT oi.id, oi.order_id, oi.product_id, oi.seller_id, oi.quantity, 
-       oi.unit_price, oi.fulfillment_status, oi.fulfilled_at, oi.created_at,
+SELECT oi.id, oi.order_id, oi.inventory_id, oi.product_id, oi.seller_id, oi.quantity, 
+       oi.unit_price, oi.subtotal, oi.fulfillment_status, oi.fulfilled_at, oi.created_at,
        p.name, u.firstname || ' ' || u.lastname, u.email
 FROM OrderItems oi
 JOIN Products p ON oi.product_id = p.id
@@ -139,8 +237,8 @@ ORDER BY oi.created_at DESC
                                   status=status)
         else:
             rows = app.db.execute('''
-SELECT oi.id, oi.order_id, oi.product_id, oi.seller_id, oi.quantity, 
-       oi.unit_price, oi.fulfillment_status, oi.fulfilled_at, oi.created_at,
+SELECT oi.id, oi.order_id, oi.inventory_id, oi.product_id, oi.seller_id, oi.quantity, 
+       oi.unit_price, oi.subtotal, oi.fulfillment_status, oi.fulfilled_at, oi.created_at,
        p.name, u.firstname || ' ' || u.lastname, u.email
 FROM OrderItems oi
 JOIN Products p ON oi.product_id = p.id

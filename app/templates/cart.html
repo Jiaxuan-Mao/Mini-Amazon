@@ -6,6 +6,20 @@
 
   <h2 class="mb-3">My Cart</h2>
 
+  <!-- Flash messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ 'danger' if category == 'error' else 'success' if category == 'success' else 'warning' if category == 'warning' else 'info' }} alert-dismissible fade show" role="alert">
+          {{ message }}
+          <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
   <!-- Tabs -->
   <ul class="nav nav-tabs mb-3">
     <li class="nav-item">
@@ -86,9 +100,9 @@
       <div class="fs-5">
         <strong>Total:</strong> ${{ '%.2f'|format(total) }}
       </div>
-      <button type="button" class="btn btn-dark" onclick="alert('Checkout: implement me ✨')">
+      <a href="{{ url_for('cart.checkout') }}" class="btn btn-dark">
         Checkout
-      </button>
+      </a>
     </div>
     {% endif %}
   {% endif %}

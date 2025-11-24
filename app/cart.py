@@ -126,8 +126,51 @@ def add():
     qty = request.form.get('qty', type=int)
 
     if not inventory_id or not qty:
+        flash("Invalid inventory ID or quantity", "error")
         return redirect(request.referrer)
 
-    Cart.add_item(current_user.id, inventory_id, qty)
+    try:
+        Cart.add_item(current_user.id, inventory_id, qty)
+        flash("Item added to cart successfully!", "success")
+    except ValueError as e:
+        flash(str(e), "error")
+    except Exception as e:
+        flash(f"Error adding item to cart: {str(e)}", "error")
 
     return redirect(request.referrer)
+
+@bp.route('/checkout', methods=['GET', 'POST'])
+@login_required
+def checkout():
+    """Checkout: Create order from cart items"""
+    try:
+        uid = _current_uid_int()
+        if uid < 0:
+            raise ValueError("Invalid user id")
+    except (TypeError, ValueError) as e:
+        flash("Invalid user id.", "error")
+        return redirect(url_for("cart.get_my_cart"))
+    
+    # GET request: Show checkout confirmation page
+    if request.method == 'GET':
+        items = Cart.get_cart_for_user(uid, saved_for_later=False)
+        if not items:
+            flash("Your cart is empty.", "warning")
+            return redirect(url_for("cart.get_my_cart"))
+        
+        total = sum(i.product_price * i.qty for i in items)
+        return render_template('checkout.html', items=items, total=total)
+    
+    # POST request: Process checkout
+    try:
+        from .models.order import Order
+        order = Order.create_from_cart(uid)
+        flash(f"Order #{order.id} placed successfully! Total: ${order.total_amount:.2f}", "success")
+        # Redirect to purchases page to see the order
+        return redirect(url_for("users.get_user_purchases", user_id=uid))
+    except ValueError as e:
+        flash(str(e), "error")
+        return redirect(url_for("cart.get_my_cart"))
+    except Exception as e:
+        flash(f"Error during checkout: {str(e)}", "error")
+        return redirect(url_for("cart.get_my_cart"))

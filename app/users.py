@@ -1,10 +1,9 @@
 from flask import render_template, redirect, url_for, flash, request, jsonify, current_app
 from urllib.parse import urlparse as url_parse
-from flask_login import login_user, logout_user, current_user
+from flask_login import login_user, logout_user, current_user, login_required
 from flask_wtf import FlaskForm
 from wtforms import StringField, PasswordField, BooleanField, SubmitField, SelectField
 from wtforms.validators import ValidationError, DataRequired, Email, EqualTo
-from sqlalchemy import text
 
 from .models.user import User
 from .db import DB
@@ -96,46 +95,98 @@ def register():
 
 
 # ----------------------------------------------------
-# ⭐️ Missing API — Restore /api/users/<id>/purchases
+# ⭐️ Purchases Page
 # ----------------------------------------------------
-@bp.route('/api/users/<int:user_id>/purchases', methods=['GET'])
+@bp.route('/users/<int:user_id>/purchases', methods=['GET'])
+@login_required
 def get_user_purchases(user_id):
     """
-    Used by multiple templates in your project.
-    Restored to avoid BuildError.
+    Display purchase history page for a user.
     """
+    # Only allow users to view their own purchases
+    if current_user.id != user_id:
+        flash("You can only view your own purchases.", "error")
+        return redirect(url_for("index.index"))
+    
     try:
+        from .db import DB
         db = DB(current_app)
-        engine = db.engine
-
-        with engine.connect() as conn:
-            query = text("""
-                SELECT 
-                    p.id AS purchase_id,
-                    p.uid AS user_id,
-                    pr.id AS product_id,
-                    pr.name AS product_name,
-                    pr.price AS product_price,
-                    p.time_purchased
-                FROM Purchases p
-                LEFT JOIN Products pr ON p.pid = pr.id
-                WHERE p.uid = :uid
-                ORDER BY p.time_purchased DESC;
-            """)
-            rows = conn.execute(query, {"uid": user_id}).mappings().all()
+        
+        rows = db.execute("""
+            SELECT 
+                p.id,
+                p.user_id,
+                pr.id,
+                pr.name,
+                pr.price,
+                p.time_purchased
+            FROM Purchases p
+            LEFT JOIN Products pr ON p.pid = pr.id
+            WHERE p.user_id = :uid
+            ORDER BY p.time_purchased DESC
+        """, uid=user_id)
 
         purchases = []
-        for r in rows:
+        for row in rows:
             purchases.append({
-                "purchase_id": r["purchase_id"],
-                "user_id": r["user_id"],
-                "product_id": r["product_id"],
-                "product_name": r["product_name"],
-                "product_price": float(r["product_price"]),
-                "time_purchased": r["time_purchased"]
+                "purchase_id": row[0],
+                "user_id": row[1],
+                "product_id": row[2] if row[2] else None,
+                "product_name": row[3] if row[3] else None,
+                "product_price": float(row[4]) if row[4] else None,
+                "time_purchased": row[5] if row[5] else None
+            })
+
+        return render_template('purchases.html', purchases=purchases, user_id=user_id)
+
+    except Exception as e:
+        import traceback
+        print(f"Error in get_user_purchases: {str(e)}")
+        print(traceback.format_exc())
+        flash("Error loading purchase history.", "error")
+        return redirect(url_for("index.index"))
+
+# ----------------------------------------------------
+# ⭐️ Purchases API (for backward compatibility)
+# ----------------------------------------------------
+@bp.route('/api/users/<int:user_id>/purchases', methods=['GET'])
+def get_user_purchases_api(user_id):
+    """
+    API endpoint for purchase history (returns JSON).
+    """
+    try:
+        from .db import DB
+        db = DB(current_app)
+        
+        rows = db.execute("""
+            SELECT 
+                p.id,
+                p.user_id,
+                pr.id,
+                pr.name,
+                pr.price,
+                p.time_purchased
+            FROM Purchases p
+            LEFT JOIN Products pr ON p.pid = pr.id
+            WHERE p.user_id = :uid
+            ORDER BY p.time_purchased DESC
+        """, uid=user_id)
+
+        purchases = []
+        for row in rows:
+            purchases.append({
+                "purchase_id": row[0],
+                "user_id": row[1],
+                "product_id": row[2] if row[2] else None,
+                "product_name": row[3] if row[3] else None,
+                "product_price": float(row[4]) if row[4] else None,
+                "time_purchased": row[5].isoformat() if row[5] else None
             })
 
         return jsonify(purchases)
 
     except Exception as e:
-        return jsonify({"error": str(e)}), 500
+        import traceback
+        print(f"Error in get_user_purchases_api: {str(e)}")
+        print(traceback.format_exc())
+        return jsonify([])

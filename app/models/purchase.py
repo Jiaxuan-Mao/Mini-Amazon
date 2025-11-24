@@ -11,22 +11,26 @@ class Purchase:
     @staticmethod
     def get(id):
         rows = app.db.execute('''
-SELECT id, uid, pid, time_purchased
+SELECT id, user_id, pid, time_purchased
 FROM Purchases
 WHERE id = :id
 ''',
                               id=id)
-        return Purchase(*(rows[0])) if rows else None
+        if rows:
+            # Map user_id to uid for backward compatibility
+            row = rows[0]
+            return Purchase(row[0], row[1], row[2], row[3])
+        return None
 
     @staticmethod
     def get_all_by_uid_since(uid, since):
         rows = app.db.execute('''
-SELECT id, uid, pid, time_purchased
+SELECT id, user_id, pid, time_purchased
 FROM Purchases
-WHERE uid = :uid
+WHERE user_id = :uid
 AND time_purchased >= :since
 ORDER BY time_purchased DESC
 ''',
                               uid=uid,
                               since=since)
-        return [Purchase(*row) for row in rows]
+        return [Purchase(row[0], row[1], row[2], row[3]) for row in rows]

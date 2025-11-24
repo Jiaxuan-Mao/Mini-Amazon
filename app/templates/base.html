@@ -69,8 +69,8 @@
             💬 Feedback
           </a>
 
-          {% if current_user.is_authenticated and current_user.role == "buyer" %}
-            <!-- Buyer-only -->
+          {% if current_user.is_authenticated %}
+            <!-- Buyer features -->
             <a class="list-group-item list-group-item-action
                       {% if request.endpoint in ['cart.get_my_cart'] %}active text-dark bg-light{% else %}bg-dark text-white{% endif %}"
                href="{{ url_for('cart.get_my_cart') }}">🧺 Cart</a>
@@ -78,10 +78,8 @@
             <a class="list-group-item list-group-item-action
                       {% if request.endpoint == 'users.get_user_purchases' %}active text-dark bg-light{% else %}bg-dark text-white{% endif %}"
                href="{{ url_for('users.get_user_purchases', user_id=current_user.id) }}">📜 My Purchases</a>
-          {% endif %}
 
-          {% if current_user.is_authenticated and current_user.role == "seller" %}
-            <!-- Seller-only -->
+            <!-- Seller features -->
             <a class="list-group-item list-group-item-action
                       {% if request.endpoint == 'inventory.inventory_view' %}active text-dark bg-light{% else %}bg-dark text-white{% endif %}"
                href="{{ url_for('inventory.inventory_view') }}">📦 My Inventory</a>
