@@ -1,11 +1,10 @@
 -- ===================== 1. Load Users =====================
-\COPY Users(id, email, password, firstname, lastname)FROM 'Users.csv' WITH (FORMAT csv, DELIMITER ',', NULL '');
+\COPY Users(id, email, password, firstname, lastname, role)FROM 'Users.csv' WITH (FORMAT csv, DELIMITER ',', NULL '');
 
 -- 所有没有 role 的行默认设置为 buyer
 UPDATE Users SET role = 'buyer' WHERE role IS NULL OR role = '';
 
--- 如果你想把 id=0 设为卖家，可选：
-UPDATE Users SET role = 'seller' WHERE id = 0;
+-- 如果你想把 id=0 设为卖家，可选：UPDATE Users SET role = 'seller' WHERE id = 0;
 
 -- 重置序列
 SELECT pg_catalog.setval('public.users_id_seq',COALESCE((SELECT MAX(id) FROM Users) + 1, 1),false);

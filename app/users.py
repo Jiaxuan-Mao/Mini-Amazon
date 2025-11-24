@@ -11,6 +11,7 @@ from flask import Blueprint
 
 bp = Blueprint('users', __name__)
 
+
 # -----------------------
 # Login Form
 # -----------------------
@@ -59,7 +60,6 @@ class RegistrationForm(FlaskForm):
     password  = PasswordField('Password', validators=[DataRequired()])
     password2 = PasswordField('Repeat Password', validators=[DataRequired(), EqualTo('password')])
 
-    # 🔥 Buyer / Seller choice
     role = SelectField(
         'Account Type',
         choices=[('buyer', 'Buyer'), ('seller', 'Seller')],
@@ -95,98 +95,38 @@ def register():
 
 
 # ----------------------------------------------------
-# ⭐️ Purchases Page
+# ⭐️ Purchases → Now using Orders
 # ----------------------------------------------------
 @bp.route('/users/<int:user_id>/purchases', methods=['GET'])
 @login_required
 def get_user_purchases(user_id):
     """
-    Display purchase history page for a user.
+    Show order history (uses Orders + OrderItems, not Purchases table)
     """
-    # Only allow users to view their own purchases
     if current_user.id != user_id:
         flash("You can only view your own purchases.", "error")
         return redirect(url_for("index.index"))
-    
-    try:
-        from .db import DB
-        db = DB(current_app)
-        
-        rows = db.execute("""
-            SELECT 
-                p.id,
-                p.user_id,
-                pr.id,
-                pr.name,
-                pr.price,
-                p.time_purchased
-            FROM Purchases p
-            LEFT JOIN Products pr ON p.pid = pr.id
-            WHERE p.user_id = :uid
-            ORDER BY p.time_purchased DESC
-        """, uid=user_id)
 
-        purchases = []
-        for row in rows:
-            purchases.append({
-                "purchase_id": row[0],
-                "user_id": row[1],
-                "product_id": row[2] if row[2] else None,
-                "product_name": row[3] if row[3] else None,
-                "product_price": float(row[4]) if row[4] else None,
-                "time_purchased": row[5] if row[5] else None
-            })
+    from .models.order import Order, OrderItem
 
-        return render_template('purchases.html', purchases=purchases, user_id=user_id)
+    orders = Order.get_all_by_buyer(user_id)
 
-    except Exception as e:
-        import traceback
-        print(f"Error in get_user_purchases: {str(e)}")
-        print(traceback.format_exc())
-        flash("Error loading purchase history.", "error")
-        return redirect(url_for("index.index"))
+    order_summaries = []
+    for order in orders:
+        items = OrderItem.get_all_by_order(order.id)
 
-# ----------------------------------------------------
-# ⭐️ Purchases API (for backward compatibility)
-# ----------------------------------------------------
-@bp.route('/api/users/<int:user_id>/purchases', methods=['GET'])
-def get_user_purchases_api(user_id):
-    """
-    API endpoint for purchase history (returns JSON).
-    """
-    try:
-        from .db import DB
-        db = DB(current_app)
-        
-        rows = db.execute("""
-            SELECT 
-                p.id,
-                p.user_id,
-                pr.id,
-                pr.name,
-                pr.price,
-                p.time_purchased
-            FROM Purchases p
-            LEFT JOIN Products pr ON p.pid = pr.id
-            WHERE p.user_id = :uid
-            ORDER BY p.time_purchased DESC
-        """, uid=user_id)
+        total_items = sum(i.quantity for i in items)
+        is_all_fulfilled = all(i.fulfillment_status == 'fulfilled' for i in items)
 
-        purchases = []
-        for row in rows:
-            purchases.append({
-                "purchase_id": row[0],
-                "user_id": row[1],
-                "product_id": row[2] if row[2] else None,
-                "product_name": row[3] if row[3] else None,
-                "product_price": float(row[4]) if row[4] else None,
-                "time_purchased": row[5].isoformat() if row[5] else None
-            })
+        order_summaries.append({
+            "order_id": order.id,
+            "total_amount": float(order.total_amount),
+            "item_count": total_items,
+            "order_status": order.order_status,
+            "time": order.created_at,
+            "fulfilled": is_all_fulfilled
+        })
 
-        return jsonify(purchases)
-
-    except Exception as e:
-        import traceback
-        print(f"Error in get_user_purchases_api: {str(e)}")
-        print(traceback.format_exc())
-        return jsonify([])
+    return render_template("purchases.html",
+                           orders=order_summaries,
+                           user_id=user_id)

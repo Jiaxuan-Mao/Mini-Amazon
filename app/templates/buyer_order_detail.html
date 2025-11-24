@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Order Detail{% endblock %}
+
+{% block content %}
+<div class="container mt-4" style="max-width: 900px;">
+
+  <h2 class="mb-3">Order #{{ order.id }}</h2>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <p><strong>Total Amount:</strong>
+        ${{ '%.2f'|format(order.total_amount) }}
+      </p>
+
+      <p><strong>Status:</strong> {{ order.order_status }}</p>
+
+      <p><strong>Placed At:</strong>
+        {{ order.created_at }}
+      </p>
+    </div>
+  </div>
+
+  <h4 class="mt-4">Items</h4>
+  <table class="table table-bordered">
+    <thead class="table-light">
+      <tr>
+        <th>Product</th>
+        <th>Seller ID</th>
+        <th>Quantity</th>
+        <th>Unit Price</th>
+        <th>Status</th>
+        <th>Subtotal</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>{{ item.product_name }}</td>
+        <td>{{ item.seller_id }}</td>
+        <td>{{ item.quantity }}</td>
+        <td>${{ '%.2f'|format(item.unit_price) }}</td>
+        <td>
+          {% if item.fulfillment_status == 'fulfilled' %}
+            <span class="text-success">Fulfilled</span>
+          {% else %}
+            <span class="text-warning">Pending</span>
+          {% endif %}
+        </td>
+        <td>${{ '%.2f'|format(item.unit_price * item.quantity) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <a href="{{ url_for('users.get_user_purchases', user_id=current_user.id) }}"
+     class="btn btn-secondary mt-3">
+    Back to Orders
+  </a>
+
+</div>
+{% endblock %}

@@ -17,6 +17,7 @@ def create_app() -> Flask:
     login.init_app(app)
 
     # ---- 蓝图注册顺序（主页 -> 用户 -> 产品 -> 购物车 -> 反馈）----
+
     # 主页 / Index
     from .index import bp as index_bp
     app.register_blueprint(index_bp)
@@ -29,7 +30,7 @@ def create_app() -> Flask:
     from .products import bp as products_bp
     app.register_blueprint(products_bp)
 
-    # 购物车（关键：只用相对导入，确保在同一包内）
+    # 购物车
     from .cart import bp as cart_bp
     app.register_blueprint(cart_bp)
 
@@ -37,16 +38,17 @@ def create_app() -> Flask:
     from .feedback import bp as feedback_bp
     app.register_blueprint(feedback_bp)
 
+    # Seller fulfillment
     from .sellers import bp as sellers_bp
     app.register_blueprint(sellers_bp)
 
-    # 调试用：打印路由映射，确认 cart.get_my_cart 是否存在（可注释掉）
-    # print(app.url_map)
-
-
+    # Inventory（Seller）
     from .inventory import bp as inventory_bp
     app.register_blueprint(inventory_bp)
 
+    # ⭐️ Buyer Orders（新增）
+    from .orders import bp as orders_bp
+    app.register_blueprint(orders_bp)
 
     return app
 
