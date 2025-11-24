@@ -5,16 +5,16 @@ from .. import login
 
 
 class User(UserMixin):
-    def __init__(self, id, email, firstname, lastname):
-        # Always store user ID as integer
+    def __init__(self, id, email, firstname, lastname, role):
         try:
             self.id = int(id)
-        except (TypeError, ValueError):
+        except:
             self.id = None
 
         self.email = email
         self.firstname = firstname
         self.lastname = lastname
+        self.role = role  # 🔥 新增 role
 
     # -------------------------------
     # Authentication helpers
@@ -22,19 +22,19 @@ class User(UserMixin):
     @staticmethod
     def get_by_auth(email, password):
         rows = app.db.execute("""
-            SELECT password, id, email, firstname, lastname
+            SELECT password, id, email, firstname, lastname, role
             FROM Users
             WHERE email = :email
         """, email=email)
 
         if not rows:
-            return None  # email not found
+            return None
 
-        hashed_pw, id, email, firstname, lastname = rows[0]
+        hashed_pw, id, email, firstname, lastname, role = rows[0]
         if not check_password_hash(hashed_pw, password):
-            return None  # wrong password
+            return None
 
-        return User(id, email, firstname, lastname)
+        return User(id, email, firstname, lastname, role)
 
     @staticmethod
     def email_exists(email):
@@ -47,17 +47,18 @@ class User(UserMixin):
     # Register new user
     # -------------------------------
     @staticmethod
-    def register(email, password, firstname, lastname):
+    def register(email, password, firstname, lastname, role):
         try:
             rows = app.db.execute("""
-                INSERT INTO Users(email, password, firstname, lastname)
-                VALUES(:email, :password, :firstname, :lastname)
+                INSERT INTO Users(email, password, firstname, lastname, role)
+                VALUES(:email, :password, :firstname, :lastname, :role)
                 RETURNING id
             """,
             email=email,
             password=generate_password_hash(password),
             firstname=firstname,
-            lastname=lastname)
+            lastname=lastname,
+            role=role)
 
             uid = int(rows[0][0])
             return User.get(uid)
@@ -72,14 +73,13 @@ class User(UserMixin):
     @staticmethod
     @login.user_loader
     def get(user_id):
-        """Load a user for Flask-Login. Flask passes user_id as str, so convert to int."""
         try:
             uid = int(user_id)
-        except (TypeError, ValueError):
+        except:
             return None
 
         rows = app.db.execute("""
-            SELECT id, email, firstname, lastname
+            SELECT id, email, firstname, lastname, role
             FROM Users
             WHERE id = :id
         """, id=uid)
