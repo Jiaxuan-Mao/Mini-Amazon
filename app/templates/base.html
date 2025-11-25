@@ -10,7 +10,6 @@
   <link href="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" rel="stylesheet">
   <script src="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"></script>
 
-  <!-- your css -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/example.css') }}">
 
   <style>
@@ -33,7 +32,6 @@
   <div class="container-fluid">
     <div class="row">
 
-      <!-- Sidebar -->
       <nav class="col-12 col-md-3 col-lg-2 sidenav">
 
         <div class="px-3 mb-3">
@@ -53,7 +51,7 @@
 
         <div class="list-group px-3">
 
-          <!-- Everyone can browse products -->
+          <!-- Products -->
           <a class="list-group-item list-group-item-action
                 {% if request.endpoint == 'products.list_products' and not request.args.get('k') %}
                     active text-dark bg-light
@@ -70,20 +68,36 @@
                 {% endif %}"
              href="{{ url_for('products.list_products') }}?k=10">🔥 Top</a>
 
-          <a class="list-group-item list-group-item-action
-                {% if request.endpoint == 'feedback.feedback_view' %}
-                    active text-dark bg-light
-                {% else %}
-                    bg-dark text-white
-                {% endif %}"
-             href="{{ url_for('feedback.feedback_view',
-                              uid=(current_user.id if current_user.is_authenticated else 0)) }}">
-            💬 Feedback
-          </a>
 
           {% if current_user.is_authenticated %}
 
-            <!-- Buyer features (ONLY if role == 'buyer') -->
+            <!-- Buyer - My Feedback -->
+            {% if current_user.role == 'buyer' %}
+            <a class="list-group-item list-group-item-action
+                  {% if request.endpoint == 'feedback.feedback_view' %}
+                      active text-dark bg-light
+                  {% else %}
+                      bg-dark text-white
+                  {% endif %}"
+               href="{{ url_for('feedback.feedback_view', uid=current_user.id) }}">
+               💬 My Feedback
+            </a>
+            {% endif %}
+
+            <!-- Seller - My Seller Feedback -->
+            {% if current_user.role == 'seller' %}
+            <a class="list-group-item list-group-item-action
+                  {% if request.endpoint == 'feedback.seller_feedback_page' %}
+                      active text-dark bg-light
+                  {% else %}
+                      bg-dark text-white
+                  {% endif %}"
+               href="{{ url_for('feedback.seller_feedback_page', sid=current_user.id) }}">
+               📊 My Seller Feedback
+            </a>
+            {% endif %}
+
+            <!-- Buyer -->
             {% if current_user.role == 'buyer' %}
               <a class="list-group-item list-group-item-action
                         {% if request.endpoint == 'cart.get_my_cart' %}
@@ -99,11 +113,10 @@
                         {% else %}
                             bg-dark text-white
                         {% endif %}"
-                 href="{{ url_for('users.get_user_purchases',
-                                  user_id=current_user.id) }}">📜 My Purchases</a>
+                 href="{{ url_for('users.get_user_purchases', user_id=current_user.id) }}">📜 My Purchases</a>
             {% endif %}
 
-            <!-- Seller features (ONLY if role == 'seller') -->
+            <!-- Seller -->
             {% if current_user.role == 'seller' %}
               <a class="list-group-item list-group-item-action
                         {% if request.endpoint == 'inventory.inventory_view' %}

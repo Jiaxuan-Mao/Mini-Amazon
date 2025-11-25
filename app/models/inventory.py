@@ -73,7 +73,7 @@ RETURNING id
             if quantity is not None:
                 updates.append("quantity = :quantity")
                 params["quantity"] = quantity
-            
+
             if price is not None:
                 updates.append("price = :price")
                 params["price"] = price
@@ -151,3 +151,23 @@ ORDER BY i.price ASC
 ''', pid=product_id)
 
         return [Inventory(*row) for row in rows]
+
+    # ================================
+    # NEW: COUNT SELLERS FOR PRODUCT
+    # ================================
+    @staticmethod
+    def count_sellers(product_id):
+        rows = app.db.execute('''
+SELECT COUNT(*)
+FROM Inventory
+WHERE product_id = :pid AND quantity > 0
+''', pid=product_id)
+
+        return rows[0][0] if rows else 0
+
+    # ================================
+    # NEW: CHECK IF PRODUCT HAS SELLERS
+    # ================================
+    @staticmethod
+    def has_seller(product_id):
+        return Inventory.count_sellers(product_id) > 0
