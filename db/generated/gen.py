@@ -27,36 +27,30 @@ def gen_users(num_users, seller_ratio=0.10):
             if uid % 10 == 0:
                 print(f"{uid}", end=" ", flush=True)
 
+            # Basic Info
             profile = fake.profile()
             email = profile["mail"]
             password = generate_password_hash(f"pass{uid}")
             firstname = profile["name"].split()[0]
             lastname = profile["name"].split()[-1]
 
-            # seller 前 seller_count 个
+            # Assign roles
             role = "seller" if uid < seller_count else "buyer"
 
-            if role == "buyer":
-                address = fake.address().replace("\n", ", ")
-            else:
-                address = f"Seller Warehouse #{uid}"
-
-            balance = round(fake.random_number(digits=4) / 100, 2) if role == "buyer" else 0.00
-
+            # Output ONLY 6 columns to match schema
             writer.writerow([
                 uid,
                 email,
                 password,
                 firstname,
                 lastname,
-                role,
-                address,
-                balance
+                role
             ])
 
         print(f"{num_users} generated. Sellers: {seller_count}, Buyers: {num_users - seller_count}")
 
-    return list(range(seller_count))  # seller UID list
+    return list(range(seller_count))  # seller IDs
+
 
 
 ##############################################
@@ -82,75 +76,86 @@ CATEGORIES = {
 ##############################################
 def gen_products(num_products):
     available_pids = []
+    used_names = set()  # 防止重复产品名
 
     with open("Products.csv", "w") as f:
         writer = get_csv_writer(f)
         print("Generating Products...", end=" ", flush=True)
 
         for pid in range(1, num_products + 1):
+
             if pid % 200 == 0:
                 print(pid, end=" ", flush=True)
 
             category_id = random.choice(list(CATEGORIES.keys()))
 
-            # Category-based generation
+            # --- 重名防护逻辑 ---
+            for _ in range(10):  
+                # 原来的名字生成逻辑
+                if category_id == 1:
+                    name = fake.word().capitalize() + " " + fake.word().capitalize()
+                elif category_id == 2:
+                    name = fake.word().capitalize() + " Beverage"
+                elif category_id == 3:
+                    name = fake.word().capitalize() + " SkinCare"
+                elif category_id == 4:
+                    name = fake.word().capitalize() + " Device"
+                elif category_id == 5:
+                    name = fake.word().capitalize() + " Kitchenware"
+                elif category_id == 6:
+                    name = fake.word().capitalize() + " Fashion"
+                elif category_id == 7:
+                    name = fake.word().capitalize() + " Gear"
+                elif category_id == 8:
+                    name = fake.sentence(nb_words=3)[:-1]
+                elif category_id == 9:
+                    name = fake.word().capitalize() + " Toy"
+                elif category_id == 10:
+                    name = fake.word().capitalize() + " Supplement"
+                elif category_id == 11:
+                    name = fake.word().capitalize() + " Office Tool"
+                else:
+                    name = fake.word().capitalize() + " Premium Item"
+
+                if name not in used_names:
+                    used_names.add(name)
+                    break
+
+            # --- price & description ---
             if category_id == 1:
-                name = fake.word().capitalize() + " " + fake.word().capitalize()
                 description = f"Fresh and delicious {fake.word()} made from natural ingredients."
                 price = round(random.uniform(1.00, 30.00), 2)
-
             elif category_id == 2:
-                name = fake.word().capitalize() + " Beverage"
                 description = "Refreshing beverage with unique flavor."
                 price = round(random.uniform(1.50, 55.00), 2)
-
             elif category_id == 3:
-                name = fake.word().capitalize() + " SkinCare"
                 description = "Premium personal care product for daily use."
                 price = round(random.uniform(5.00, 200.00), 2)
-
             elif category_id == 4:
-                name = fake.word().capitalize() + " Device"
                 description = "High-performance electronic device with advanced features."
                 price = round(random.uniform(50.00, 2000.00), 2)
-
             elif category_id == 5:
-                name = fake.word().capitalize() + " Kitchenware"
                 description = "Useful home and kitchen accessory."
                 price = round(random.uniform(5.00, 150.00), 2)
-
             elif category_id == 6:
-                name = fake.word().capitalize() + " Fashion"
                 description = "Trendy clothing item for daily wear."
                 price = round(random.uniform(10.00, 300.00), 2)
-
             elif category_id == 7:
-                name = fake.word().capitalize() + " Gear"
                 description = "Durable outdoor sports equipment."
                 price = round(random.uniform(15.00, 500.00), 2)
-
             elif category_id == 8:
-                name = fake.sentence(nb_words=3)[:-1]
                 description = "A captivating and thought-provoking book."
                 price = round(random.uniform(5.00, 60.00), 2)
-
             elif category_id == 9:
-                name = fake.word().capitalize() + " Toy"
                 description = "Fun and engaging toy for all ages."
                 price = round(random.uniform(5.00, 120.00), 2)
-
             elif category_id == 10:
-                name = fake.word().capitalize() + " Supplement"
                 description = "Health supplement designed to support wellness."
                 price = round(random.uniform(10.00, 150.00), 2)
-
             elif category_id == 11:
-                name = fake.word().capitalize() + " Office Tool"
                 description = "High-quality office supply for productivity."
                 price = round(random.uniform(3.00, 80.00), 2)
-
             else:
-                name = fake.word().capitalize() + " Premium Item"
                 description = "Exclusive luxury collectible crafted with care."
                 price = round(random.uniform(500.00, 50000.00), 2)
 
@@ -170,26 +175,27 @@ def gen_products(num_products):
                 category_id
             ])
 
-        print(f"\nDone! {num_products} products generated.")
         return available_pids
 
 
-def gen_inventory(products_count, seller_ids):
+
+
+def gen_inventory(seller_count, num_products):
     """
-    Generate Inventory.csv according to schema:
+    Generate Inventory.csv with schema:
+    id, seller_id, product_id, quantity, price, created_at, updated_at
 
-    Inventory(id, seller_id, product_id, quantity, price, created_at, updated_at)
-
-    Rules:
-    - Each seller lists exactly 15 distinct products
-    - quantity in [10, 50]
-    - price = Product.price
-    - created_at / updated_at left blank (database default fills in)
+    - Each seller lists exactly 15 random products
+    - No duplicate (seller_id, product_id)
+    - quantity = random 10–50
+    - price = product's base price in Products.csv
+    - created_at, updated_at = valid timestamps (no NULL)
     """
 
-    print("Generating Inventory...", end=" ", flush=True)
+    inventory_map = {}  # pid → list of (seller_id, unit_price)
+    inventory_id = 0
 
-    # Load product prices from Products.csv
+    # Load base price from Products.csv
     product_prices = {}
     with open("Products.csv", "r") as f:
         reader = csv.reader(f)
@@ -198,37 +204,46 @@ def gen_inventory(products_count, seller_ids):
             price = float(row[2])
             product_prices[pid] = price
 
-    inventory_rows = []
-    inventory_id = 0
-
-    all_product_ids = list(range(1, products_count + 1))
+    sellers = list(range(seller_count))  # seller uids = 0 .. seller_count-1
 
     with open("Inventory.csv", "w") as f:
         writer = get_csv_writer(f)
+        print("Inventory...", end=" ", flush=True)
 
-        for seller_id in seller_ids:
+        for seller_id in sellers:
 
-            # Randomly pick 15 distinct products for this seller
-            listed_products = random.sample(all_product_ids, 15)
+            # Each seller lists 15 random products
+            products_for_seller = random.sample(range(1, num_products + 1), 15)
 
-            for pid in listed_products:
+            for pid in products_for_seller:
+                price = product_prices.get(pid, 9.99)
                 quantity = random.randint(10, 50)
-                price = product_prices[pid]
 
-                # created_at and updated_at left blank to use PostgreSQL defaults
+                # Strong guarantee of valid timestamp
+                created_at = fake.date_time().isoformat(sep=" ")
+                updated_at = created_at
+
                 writer.writerow([
                     inventory_id,
                     seller_id,
                     pid,
                     quantity,
                     f"{price:.2f}",
-                    "",
-                    ""
+                    created_at,
+                    updated_at
                 ])
+
+                # record inventory_map
+                inventory_map.setdefault(pid, []).append((seller_id, price))
 
                 inventory_id += 1
 
         print(f"{inventory_id} inventory rows generated.")
+
+    return inventory_map
+
+
+
 
 
 ##############################################
@@ -306,7 +321,7 @@ def gen_orders_and_items(seller_count):
     - order_status ∈ ['pending','processing','completed','cancelled']
     - fulfillment_status rules:
         completed → fulfilled + timestamp
-        pending/processing/cancelled → pending + NULL fulfilled_at
+        pending/processing/cancelled → pending + timestamp (to avoid NULL CSV errors)
     """
 
     print("Loading Inventory for order generation...", flush=True)
@@ -316,7 +331,7 @@ def gen_orders_and_items(seller_count):
     with open("Inventory.csv", "r") as f:
         reader = csv.reader(f)
         for row in reader:
-            # Inventory row: id, seller_id, product_id, quantity, price, , 
+            # Inventory row: id, seller_id, product_id, quantity, price, created_at, updated_at
             seller_id = int(row[1])
             product_id = int(row[2])
             price = float(row[4])
@@ -360,9 +375,8 @@ def gen_orders_and_items(seller_count):
 
                 # ---- Generate order items ----
                 num_items = random.randint(1, 4)
-                used_pairs = set()  # to avoid duplicate (product, seller)
+                used_pairs = set()  # avoid duplicate (product, seller)
 
-                items_for_this_order = []
                 total_amount = 0.0
 
                 for _ in range(num_items):
@@ -382,12 +396,13 @@ def gen_orders_and_items(seller_count):
                     # ---- fulfillment logic ----
                     if order_status == "completed":
                         fulfillment_status = "fulfilled"
-                        fulfilled_at = updated_at
+                        fulfilled_at = updated_at.isoformat(sep=" ")
                     else:
                         fulfillment_status = "pending"
-                        fulfilled_at = ""
+                        # 强制生成合法 timestamp 以避免 CSV NULL 报错
+                        fulfilled_at = fake.date_time().isoformat(sep=" ")
 
-                    # Item created_at = order.created_at
+                    # ---- write order item ----
                     writer_items.writerow([
                         orderitem_id,
                         order_id,
@@ -397,7 +412,7 @@ def gen_orders_and_items(seller_count):
                         f"{unit_price:.2f}",
                         fulfillment_status,
                         fulfilled_at,
-                        created_at
+                        created_at.isoformat(sep=" ")
                     ])
 
                     orderitem_id += 1
@@ -408,13 +423,14 @@ def gen_orders_and_items(seller_count):
                     buyer,
                     f"{total_amount:.2f}",
                     order_status,
-                    created_at,
-                    updated_at
+                    created_at.isoformat(sep=" "),
+                    updated_at.isoformat(sep=" ")
                 ])
 
                 order_id += 1
 
     print(f"Generated {order_id} orders and {orderitem_id} order items.")
+
 
 
 ##############################################
@@ -425,7 +441,7 @@ seller_count = len(seller_ids)
 
 available_pids = gen_products(num_products)
 
-gen_inventory(num_products, seller_ids)
+inventory_map = gen_inventory(seller_count, num_products)
 
 gen_purchases(num_purchases, seller_count)
 
