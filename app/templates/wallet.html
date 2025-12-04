@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="container mt-4">
+    <h2>Wallet</h2>
+    <hr>
+
+    <p class="h5">
+        <strong>Current Balance:</strong> ${{ "%.2f"|format(balance) }}
+    </p>
+
+    <div class="mt-4">
+        <a href="{{ url_for('users.wallet_deposit') }}" class="btn btn-success">
+            💰 Deposit
+        </a>
+
+        <a href="{{ url_for('users.wallet_withdraw') }}" class="btn btn-danger ml-2">
+            💸 Withdraw
+        </a>
+    </div>
+</div>
+
+{% endblock %}

@@ -68,37 +68,41 @@
                 {% endif %}"
              href="{{ url_for('products.list_products') }}?k=10">🔥 Top</a>
 
-
           {% if current_user.is_authenticated %}
 
-            <!-- Buyer - My Feedback -->
-            {% if current_user.role == 'buyer' %}
+            <!-- My Account -->
             <a class="list-group-item list-group-item-action
-                  {% if request.endpoint == 'feedback.feedback_view' %}
+                  {% if request.endpoint in ['users.account','users.edit_account'] %}
                       active text-dark bg-light
                   {% else %}
                       bg-dark text-white
                   {% endif %}"
-               href="{{ url_for('feedback.feedback_view', uid=current_user.id) }}">
-               💬 My Feedback
+               href="{{ url_for('users.account') }}">
+               👤 My Account
             </a>
-            {% endif %}
 
-            <!-- Seller - My Seller Feedback -->
-            {% if current_user.role == 'seller' %}
+            <!-- ⭐ Wallet (Buyer & Seller 都有) -->
             <a class="list-group-item list-group-item-action
-                  {% if request.endpoint == 'feedback.seller_feedback_page' %}
+                  {% if request.endpoint in ['users.wallet'] %}
                       active text-dark bg-light
                   {% else %}
                       bg-dark text-white
                   {% endif %}"
-               href="{{ url_for('feedback.seller_feedback_page', sid=current_user.id) }}">
-               📊 My Seller Feedback
+               href="{{ url_for('users.wallet') }}">
+               💰 Wallet
             </a>
-            {% endif %}
 
-            <!-- Buyer -->
             {% if current_user.role == 'buyer' %}
+              <a class="list-group-item list-group-item-action
+                    {% if request.endpoint == 'feedback.feedback_view' %}
+                        active text-dark bg-light
+                    {% else %}
+                        bg-dark text-white
+                    {% endif %}"
+                 href="{{ url_for('feedback.feedback_view', uid=current_user.id) }}">
+                 💬 My Feedback
+              </a>
+
               <a class="list-group-item list-group-item-action
                         {% if request.endpoint == 'cart.get_my_cart' %}
                             active text-dark bg-light
@@ -116,8 +120,17 @@
                  href="{{ url_for('users.get_user_purchases', user_id=current_user.id) }}">📜 My Purchases</a>
             {% endif %}
 
-            <!-- Seller -->
             {% if current_user.role == 'seller' %}
+              <a class="list-group-item list-group-item-action
+                    {% if request.endpoint == 'feedback.seller_feedback_page' %}
+                        active text-dark bg-light
+                    {% else %}
+                        bg-dark text-white
+                    {% endif %}"
+                 href="{{ url_for('feedback.seller_feedback_page', sid=current_user.id) }}">
+                 📊 My Seller Feedback
+              </a>
+
               <a class="list-group-item list-group-item-action
                         {% if request.endpoint == 'inventory.inventory_view' %}
                             active text-dark bg-light
@@ -127,7 +140,7 @@
                  href="{{ url_for('inventory.inventory_view') }}">📦 My Inventory</a>
 
               <a class="list-group-item list-group-item-action
-                        {% if request.endpoint in ['sellers.view_orders', 'sellers.order_detail'] %}
+                        {% if request.endpoint in ['sellers.view_orders','sellers.order_detail'] %}
                             active text-dark bg-light
                         {% else %}
                             bg-dark text-white
@@ -136,7 +149,6 @@
             {% endif %}
 
           {% endif %}
-
         </div>
       </nav>
 

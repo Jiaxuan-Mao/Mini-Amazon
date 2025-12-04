@@ -3,9 +3,8 @@ from flask import current_app as app
 from werkzeug.security import generate_password_hash, check_password_hash
 from .. import login
 
-
 class User(UserMixin):
-    def __init__(self, id, email, firstname, lastname, role):
+    def __init__(self, id, email, firstname, lastname, role, address):
         try:
             self.id = int(id)
         except:
@@ -14,7 +13,8 @@ class User(UserMixin):
         self.email = email
         self.firstname = firstname
         self.lastname = lastname
-        self.role = role  # 🔥 新增 role
+        self.role = role
+        self.address = address
 
     # -------------------------------
     # Authentication helpers
@@ -22,7 +22,7 @@ class User(UserMixin):
     @staticmethod
     def get_by_auth(email, password):
         rows = app.db.execute("""
-            SELECT password, id, email, firstname, lastname, role
+            SELECT password, id, email, firstname, lastname, role, address
             FROM Users
             WHERE email = :email
         """, email=email)
@@ -30,11 +30,12 @@ class User(UserMixin):
         if not rows:
             return None
 
-        hashed_pw, id, email, firstname, lastname, role = rows[0]
+        hashed_pw, id, email, firstname, lastname, role, address = rows[0]
+
         if not check_password_hash(hashed_pw, password):
             return None
 
-        return User(id, email, firstname, lastname, role)
+        return User(id, email, firstname, lastname, role, address)
 
     @staticmethod
     def email_exists(email):
@@ -50,8 +51,8 @@ class User(UserMixin):
     def register(email, password, firstname, lastname, role):
         try:
             rows = app.db.execute("""
-                INSERT INTO Users(email, password, firstname, lastname, role)
-                VALUES(:email, :password, :firstname, :lastname, :role)
+                INSERT INTO Users(email, password, firstname, lastname, role, address)
+                VALUES(:email, :password, :firstname, :lastname, :role, '')
                 RETURNING id
             """,
             email=email,
@@ -79,7 +80,7 @@ class User(UserMixin):
             return None
 
         rows = app.db.execute("""
-            SELECT id, email, firstname, lastname, role
+            SELECT id, email, firstname, lastname, role, address
             FROM Users
             WHERE id = :id
         """, id=uid)

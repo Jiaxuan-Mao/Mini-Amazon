@@ -1,0 +1,8 @@
+2025-11-25 13:54:41.972 EST [24428] LOG:  starting PostgreSQL 15.14 (Ubuntu 15.14-1.pgdg24.04+1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0, 64-bit
+2025-11-25 13:54:41.973 EST [24428] LOG:  could not bind IPv6 address "::1": Address already in use
+2025-11-25 13:54:41.973 EST [24428] HINT:  Is another postmaster already running on port 5432? If not, wait a few seconds and retry.
+2025-11-25 13:54:41.973 EST [24428] LOG:  could not bind IPv4 address "127.0.0.1": Address already in use
+2025-11-25 13:54:41.973 EST [24428] HINT:  Is another postmaster already running on port 5432? If not, wait a few seconds and retry.
+2025-11-25 13:54:41.973 EST [24428] WARNING:  could not create listen socket for "localhost"
+2025-11-25 13:54:41.973 EST [24428] FATAL:  could not create any TCP/IP sockets
+2025-11-25 13:54:41.978 EST [24428] LOG:  database system is shut down
