@@ -3,44 +3,180 @@
 
 <div class="container mt-4">
 
-    <h2>Products</h2>
+    <!-- =============================
+         PAGE TITLE
+    ============================== -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="fw-bold">Products</h2>
+    </div>
 
-    <!-- 搜索栏 -->
-    <form method="get" class="mb-3">
+    <!-- =============================
+         SEARCH + SORT ROW
+    ============================== -->
+    <form method="get" class="mb-4">
 
-        <input type="text" name="q" placeholder="Search..." value="{{ keyword or '' }}" class="form-control">
+        <div class="row g-3">
 
-        <select name="category" class="form-control mt-2">
-            <option value="">All Categories</option>
-            {% for c in categories %}
-            <option value="{{ c.id }}" {% if category_id == c.id %}selected{% endif %}>
-                {{ c.name }}
-            </option>
-            {% endfor %}
-        </select>
+            <!-- Search bar -->
+            <div class="col-md-8">
+                <input type="text"
+                       name="q"
+                       placeholder="Search products..."
+                       value="{{ keyword or '' }}"
+                       class="form-control form-control-lg shadow-sm">
+            </div>
 
-        <select name="sort" class="form-control mt-2">
-            <option value="">Sort by</option>
-            <option value="price_asc"  {% if sort == "price_asc" %}selected{% endif %}>Price: Low to High</option>
-            <option value="price_desc" {% if sort == "price_desc" %}selected{% endif %}>Price: High to Low</option>
-            <option value="rating_desc" {% if sort == "rating_desc" %}selected{% endif %}>Rating: High to Low</option>
-        </select>
+            <!-- Sort dropdown -->
+            <div class="col-md-4">
+                <select name="sort"
+                        class="form-control form-control-lg shadow-sm">
+                    <option value="">Sort by</option>
+                    <option value="price_asc"  {% if sort == "price_asc" %}selected{% endif %}>
+                        Price: Low → High
+                    </option>
+                    <option value="price_desc" {% if sort == "price_desc" %}selected{% endif %}>
+                        Price: High → Low
+                    </option>
+                    <option value="rating" {% if sort == "rating" %}selected{% endif %}>
+                        Rating: High → Low
+                    </option>
+                    <option value="reviews" {% if sort == "reviews" %}selected{% endif %}>
+                        Most Reviewed
+                    </option>
+                    <option value="sales" {% if sort == "sales" %}selected{% endif %}>
+                        Best Sellers
+                    </option>
+                </select>
+            </div>
 
-        <button class="btn btn-primary mt-2">Search</button>
+        </div>
+
+        <!-- =============================
+             BASIC FILTERS
+        ============================== -->
+        <div class="card shadow-sm mt-4 p-3">
+
+            <h5 class="fw-bold">Filters</h5>
+
+            <div class="row g-3 mt-1">
+
+                <!-- Category -->
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Category</label>
+                    <select name="category" class="form-control shadow-sm">
+                        <option value="">All Categories</option>
+                        {% for c in categories %}
+                        <option value="{{ c.id }}" {% if category_id == c.id %}selected{% endif %}>
+                            {{ c.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Min price -->
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Min Price</label>
+                    <input type="number"
+                           step="0.01"
+                           name="min_price"
+                           value="{{ min_price or '' }}"
+                           class="form-control shadow-sm">
+                </div>
+
+                <!-- Max price -->
+                <div class="col-md-4">
+                    <label class="form-label fw-semibold">Max Price</label>
+                    <input type="number"
+                           step="0.01"
+                           name="max_price"
+                           value="{{ max_price or '' }}"
+                           class="form-control shadow-sm">
+                </div>
+
+            </div>
+        </div>
+
+        <!-- =============================
+             ADVANCED FILTERS (Collapsible)
+        ============================== -->
+        <div class="mt-3">
+
+            <button class="btn btn-outline-secondary w-100"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#advancedFilters">
+                Advanced Filters ▼
+            </button>
+
+            <div class="collapse mt-3" id="advancedFilters">
+
+                <div class="card shadow-sm p-3">
+                    <div class="row g-3">
+
+                        <!-- Rating filter -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Minimum Rating</label>
+                            <select name="min_rating" class="form-control shadow-sm">
+                                <option value="">Any Rating</option>
+                                <option value="1" {% if min_rating == 1 %}selected{% endif %}>1 ★ & up</option>
+                                <option value="2" {% if min_rating == 2 %}selected{% endif %}>2 ★ & up</option>
+                                <option value="3" {% if min_rating == 3 %}selected{% endif %}>3 ★ & up</option>
+                                <option value="4" {% if min_rating == 4 %}selected{% endif %}>4 ★ & up</option>
+                            </select>
+                        </div>
+
+                        <!-- Placeholder -->
+                        <div class="col-md-8">
+                            <label class="form-label fw-semibold">More filters coming...</label>
+                            <input disabled class="form-control shadow-sm"
+                                   placeholder="Seller rating, tags, etc.">
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <button class="btn btn-primary btn-lg mt-4 w-100 shadow">Apply Filters</button>
+
     </form>
 
-    <!-- 商品列表 -->
-    <div class="row">
+    <!-- =============================
+         PRODUCT GRID
+    ============================== -->
+    <div class="row mt-4">
         {% for p in products %}
         <div class="col-md-4">
-            <div class="card mb-3 shadow-sm">
+            <div class="card shadow-sm mb-4">
+
+                {% if p.image_url %}
+                <img src="{{ p.image_url }}"
+                     class="card-img-top"
+                     alt="{{ p.name }}"
+                     style="max-height: 220px; object-fit: cover;">
+                {% endif %}
+
                 <div class="card-body">
+
                     <h5 class="card-title">{{ p.name }}</h5>
-                    <p class="card-text text-success">$ {{ p.price }}</p>
-                    <a href="{{ url_for('products.product_detail', pid=p.id) }}" class="btn btn-outline-primary btn-sm">
+
+                    <p class="text-success fw-bold">
+                        $ {{ p.price }}
+                    </p>
+
+                    <p class="text-warning small mb-2">
+                        ★ {{ "%.1f"|format(p.avg_rating or 0) }}
+                        ({{ p.review_count }} reviews)
+                    </p>
+
+                    <a href="{{ url_for('products.product_detail', pid=p.id) }}"
+                       class="btn btn-outline-primary btn-sm w-100">
                         View Details
                     </a>
+
                 </div>
+
             </div>
         </div>
         {% endfor %}

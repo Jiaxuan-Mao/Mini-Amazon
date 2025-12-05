@@ -70,16 +70,18 @@ def delete_product_review(pid):
     return redirect(request.referrer)
 
 
-# ========= 卖家详情（支持只读模式 read_only） =========
+# ========= 卖家详情（加入 pid 支持） =========
 @bp.route("/sellers/<int:sid>")
 def seller_detail(sid):
+
+    # ⭐ 从 URL 获取 product id（可能为空）
+    pid = request.args.get("pid")
 
     seller = User.get(sid)
     if not seller:
         flash("Seller not found.")
         return redirect(url_for("index.index"))
 
-    # 是否 read_only
     read_only = request.args.get("read_only") == "true"
 
     reviews = Feedback.get_for_seller(sid)
@@ -89,7 +91,6 @@ def seller_detail(sid):
     my_feedback = None
 
     if current_user.is_authenticated:
-        # ⭐ 已修正：仅使用 Orders + OrderItems 判断 buyer 是否购买过
         allowed_to_review = Feedback.user_has_purchased_from_seller(
             current_user.id, sid
         )
@@ -104,7 +105,8 @@ def seller_detail(sid):
         review_count=review_count,
         allowed_to_review=allowed_to_review,
         my_feedback=my_feedback,
-        read_only=read_only
+        read_only=read_only,
+        pid=pid      # ⭐ 传递给模板，用于 Back to Product
     )
 
 

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Top Products{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <h2 class="mb-4">🔥 Top Products</h2>
+
+    <!-- Mode selector -->
+    <form method="get" class="row mb-4">
+        <div class="col-md-3">
+            <label class="form-label">Select Top Mode</label>
+            <select name="mode" class="form-control">
+                <option value="expensive" {% if mode=='expensive' %}selected{% endif %}>💰 Most Expensive</option>
+                <option value="cheap" {% if mode=='cheap' %}selected{% endif %}>🪙 Cheapest</option>
+                <option value="sales" {% if mode=='sales' %}selected{% endif %}>🔥 Most Popular</option>
+            </select>
+        </div>
+
+        <div class="col-md-3">
+            <label class="form-label">Top K</label>
+            <input type="number" name="k" class="form-control" value="{{ k }}" min="1" max="100">
+        </div>
+
+        <div class="col-md-3 mt-4">
+            <button class="btn btn-primary w-100">Update</button>
+        </div>
+    </form>
+
+    <!-- Product list -->
+    <div class="row mt-3">
+        {% for p in products %}
+        <div class="col-md-4">
+            <div class="card shadow-sm mb-3">
+
+                <img class="card-img-top"
+                     src="{{ p.image_url or '' }}"
+                     alt="{{ p.name }}"
+                     style="height:200px; object-fit:cover;">
+
+                <div class="card-body">
+                    <h5 class="card-title">{{ p.name }}</h5>
+
+                    <p class="text-success fw-bold">$ {{ p.price }}</p>
+
+                    <p class="text-warning small">
+                        ⭐ {{ "%.1f"|format(p.avg_rating or 0) }} 
+                        ({{ p.review_count }} reviews)
+                    </p>
+
+                    <a href="{{ url_for('products.product_detail', pid=p.id) }}"
+                       class="btn btn-outline-primary btn-sm w-100">
+                       View Details
+                    </a>
+                </div>
+
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

@@ -34,10 +34,15 @@
                 <div class="card-body">
 
                     <h5 class="card-title">
-                        <!-- product page → force read-only seller detail -->
-                        <a href="{{ url_for('feedback.seller_detail', sid=s.seller_id, read_only='true') }}">
+
+                        <!-- ⭐ Product page → Seller detail WITH pid for "Back to Product" -->
+                        <a href="{{ url_for('feedback.seller_detail',
+                                            sid=s.seller_id,
+                                            read_only='true',
+                                            pid=product.id) }}">
                             Seller #{{ s.seller_id }}
                         </a>
+
                     </h5>
 
                     <p>

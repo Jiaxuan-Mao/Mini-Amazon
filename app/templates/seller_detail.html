@@ -4,6 +4,15 @@
 {% block content %}
 <div class="container mt-4">
 
+  <!-- ⭐ Back to Product (only when pid exists) -->
+  {% if pid %}
+  <a href="{{ url_for('products.product_detail', pid=pid) }}"
+     class="btn btn-outline-secondary mb-3">
+     ← Back to Product
+  </a>
+  {% endif %}
+
+  <!-- Seller info -->
   <h2>Seller Detail</h2>
   <div class="card mb-4">
     <div class="card-body">
@@ -12,6 +21,7 @@
     </div>
   </div>
 
+  <!-- Reviews Summary -->
   <h3>Seller Reviews</h3>
   {% if review_count > 0 %}
     <p>
@@ -22,7 +32,7 @@
     <p class="text-muted">This seller has no reviews yet.</p>
   {% endif %}
 
-  <!-- ⭐ 只读模式：不显示评论表单 -->
+  <!-- ⭐ Review Form (only when not read_only) -->
   {% if not read_only %}
       {% if allowed_to_review %}
       <div class="card mb-4">
@@ -37,7 +47,7 @@
             <div class="star-rating mb-3">
               {% for i in range(5,0,-1) %}
                 <input type="radio" id="star{{i}}" name="rating" value="{{i}}"
-                       {% if my_feedback and my_feedback.rating==i %}checked{% endif %}>
+                  {% if my_feedback and my_feedback.rating == i %}checked{% endif %}>
                 <label for="star{{i}}">★</label>
               {% endfor %}
             </div>
@@ -64,7 +74,9 @@
       {% endif %}
   {% endif %}
 
+  <!-- All Reviews -->
   <h4>All reviews</h4>
+
   {% if reviews %}
   <ul class="list-group mb-4">
     {% for r in reviews %}
@@ -110,4 +122,5 @@
   color:#f5b301;
 }
 </style>
+
 {% endblock %}

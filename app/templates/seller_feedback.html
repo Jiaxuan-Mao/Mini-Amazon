@@ -6,7 +6,11 @@
 
   <h2 class="mb-4">Feedback for {{ seller.firstname }} {{ seller.lastname }}</h2>
 
+  <!-- ================================
+       Reviews About You as a Seller
+  ================================= -->
   <h4>Reviews About You as a Seller</h4>
+
   {% if seller_reviews %}
     <table class="table table-striped">
       <thead>
@@ -32,8 +36,11 @@
     <p class="text-muted">No one has reviewed you yet.</p>
   {% endif %}
 
-
+  <!-- ================================
+       Reviews About Your Products
+  ================================= -->
   <h4 class="mt-5">Reviews About Your Products</h4>
+
   {% if product_reviews %}
     <table class="table table-striped">
       <thead>
@@ -46,21 +53,3 @@
         </tr>
       </thead>
       <tbody>
-        {% for r in product_reviews %}
-        <tr>
-          <td><a href="{{ url_for('products.product_detail', pid=r.target_id) }}">
-            Product {{ r.target_id }}</a></td>
-          <td>User {{ r.uid }}</td>
-          <td>{{ r.rating }}/5</td>
-          <td>{{ r.comment }}</td>
-          <td>{{ r.time_posted }}</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  {% else %}
-    <p class="text-muted">Your products have no reviews yet.</p>
-  {% endif %}
-
-</div>
-{% endblock %}
