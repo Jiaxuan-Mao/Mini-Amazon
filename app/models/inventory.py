@@ -7,7 +7,7 @@ class Inventory:
     """
 
     def __init__(self, id, seller_id, product_id, quantity, price,
-                 created_at, updated_at, product_name=None):
+                 created_at, updated_at, product_name=None, image_url=None):
         self.id = id
         self.seller_id = seller_id
         self.product_id = product_id
@@ -15,7 +15,9 @@ class Inventory:
         self.price = price
         self.created_at = created_at
         self.updated_at = updated_at
-        self.product_name = product_name  # from JOIN, optional
+
+        self.product_name = product_name  # from JOIN
+        self.image_url = image_url        # NEW — from JOIN Products.image_url
 
     # ================================
     # BASIC GETTERS
@@ -23,22 +25,28 @@ class Inventory:
     @staticmethod
     def get(id):
         rows = app.db.execute('''
-SELECT id, seller_id, product_id, quantity, price, created_at, updated_at
-FROM Inventory
-WHERE id = :id
+SELECT i.id, i.seller_id, i.product_id, i.quantity, i.price,
+       i.created_at, i.updated_at,
+       p.name, p.image_url
+FROM Inventory i
+JOIN Products p ON i.product_id = p.id
+WHERE i.id = :id
 ''', id=id)
+
         return Inventory(*rows[0]) if rows else None
 
     @staticmethod
     def get_all_by_seller(seller_id):
         rows = app.db.execute('''
 SELECT i.id, i.seller_id, i.product_id, i.quantity, i.price,
-       i.created_at, i.updated_at, p.name
+       i.created_at, i.updated_at,
+       p.name, p.image_url
 FROM Inventory i
 JOIN Products p ON i.product_id = p.id
 WHERE i.seller_id = :seller_id
 ORDER BY i.created_at DESC
 ''', seller_id=seller_id)
+
         return [Inventory(*row) for row in rows]
 
     # ================================
@@ -56,6 +64,7 @@ RETURNING id
                                   product_id=product_id,
                                   quantity=quantity,
                                   price=price)
+
             return Inventory.get(rows[0][0])
         except Exception as e:
             print("Error adding to inventory:", e)
@@ -130,6 +139,7 @@ WHERE seller_id = :seller_id AND product_id = :product_id
             "seller_id": self.seller_id,
             "product_id": self.product_id,
             "product_name": self.product_name,
+            "image_url": self.image_url,  # NEW
             "quantity": self.quantity,
             "price": float(self.price),
             "created_at": self.created_at.isoformat() if self.created_at else None,
@@ -143,7 +153,8 @@ WHERE seller_id = :seller_id AND product_id = :product_id
     def get_sellers_for_product(product_id):
         rows = app.db.execute('''
 SELECT i.id, i.seller_id, i.product_id, i.quantity, i.price,
-       i.created_at, i.updated_at, p.name
+       i.created_at, i.updated_at,
+       p.name, p.image_url
 FROM Inventory i
 JOIN Products p ON i.product_id = p.id
 WHERE i.product_id = :pid AND i.quantity > 0

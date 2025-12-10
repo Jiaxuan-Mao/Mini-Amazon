@@ -91,7 +91,6 @@ def gen_products(num_products):
 
             # --- 重名防护逻辑 ---
             for _ in range(10):  
-                # 原来的名字生成逻辑
                 if category_id == 1:
                     name = fake.word().capitalize() + " " + fake.word().capitalize()
                 elif category_id == 2:
@@ -121,7 +120,7 @@ def gen_products(num_products):
                     used_names.add(name)
                     break
 
-            # --- price & description ---
+            # --- description + price ---
             if category_id == 1:
                 description = f"Fresh and delicious {fake.word()} made from natural ingredients."
                 price = round(random.uniform(1.00, 30.00), 2)
@@ -160,23 +159,25 @@ def gen_products(num_products):
                 price = round(random.uniform(500.00, 50000.00), 2)
 
             available = random.choice(["true", "false"])
-            image_url = f"/static/images/product_{pid}.jpg"
+
+            # ⭐⭐⭐ New correct image_url logic ⭐⭐⭐
+            image_url = f"/static/images/default.jpg"
 
             if available == "true":
                 available_pids.append(pid)
 
+            # ---------- 写 CSV（正确的 7 列） ----------
             writer.writerow([
                 pid,
                 name,
                 f"{price:.2f}",
                 available,
                 description,
-                image_url,
+                image_url,      # ← 你之前忘记这个，因此报错！！
                 category_id
             ])
 
         return available_pids
-
 
 
 

@@ -1,6 +1,8 @@
-from flask import render_template, request, redirect, url_for, flash, jsonify
+from flask import render_template, request, redirect, url_for, flash, jsonify, current_app
 from flask_login import current_user, login_required
 import datetime
+import os
+from werkzeug.utils import secure_filename
 
 from .models.product import Product
 from .models.purchase import Purchase
@@ -9,7 +11,6 @@ from .models.inventory import Inventory
 from flask import Blueprint
 bp = Blueprint('inventory', __name__)
 
-
 # =====================================================
 # View Inventory - JSON and HTML
 # =====================================================
@@ -17,49 +18,33 @@ bp = Blueprint('inventory', __name__)
 @bp.route('/inventory')
 @login_required
 def inventory():
-    """
-    Get inventory for current logged-in seller.
-    Milestone 3 required endpoint: returns seller's inventory in JSON format.
-    """
-
     if not current_user.is_authenticated:
         return jsonify({}), 404
 
-    # 🔥 Role check: only sellers may view inventory
     if current_user.role != 'seller':
         return jsonify({"error": "Unauthorized"}), 403
 
-    # Get all inventory items for current user (acting as seller)
     items = Inventory.get_all_by_seller(current_user.id)
-
-    # Convert to dictionaries using to_dict() method
     return jsonify([item.to_dict() for item in items])
 
 
 @bp.route('/inventory/view')
 @login_required
 def inventory_view():
-    """
-    HTML page for viewing and managing inventory.
-    Shows all inventory items with add/edit/delete functionality.
-    """
     if not current_user.is_authenticated:
         return "Not logged in", 404
 
-    # 🔥 Role check
     if current_user.role != 'seller':
         return "Unauthorized - You are not a seller", 403
 
-    # Get seller's inventory
     items = Inventory.get_all_by_seller(current_user.id)
-
-    # Get all available products for "Add Existing Product" dropdown
     all_products = Product.get_all(available=True)
 
-    return render_template('inventory.html',
-                          items=items,
-                          all_products=all_products)
-
+    return render_template(
+        'inventory.html',
+        items=items,
+        all_products=all_products
+    )
 
 # =====================================================
 # Add Product to Inventory
@@ -68,20 +53,13 @@ def inventory_view():
 @bp.route('/inventory/add_new', methods=['POST'])
 @login_required
 def add_new_product():
-    """
-    Create a new product and add it to seller's inventory.
-    """
-
-    # 🔥 Role check
     if current_user.role != 'seller':
         return "Unauthorized", 403
 
-    # Get form data
     product_name = request.form.get('product_name', '').strip()
     price = request.form.get('price', type=float)
     quantity = request.form.get('quantity', type=int)
 
-    # Validate input
     if not product_name:
         flash('Product name is required', 'error')
         return redirect(url_for('inventory.inventory_view'))
@@ -94,7 +72,6 @@ def add_new_product():
         flash('Quantity must be 0 or greater', 'error')
         return redirect(url_for('inventory.inventory_view'))
 
-    # Check if product already exists
     existing_product = Product.get_by_name(product_name)
 
     if existing_product:
@@ -109,7 +86,6 @@ def add_new_product():
             flash('Failed to add product', 'error')
 
     else:
-        # Create new simplified product
         new_product = Product.create_simple(product_name, price, available=True)
 
         if not new_product:
@@ -129,11 +105,6 @@ def add_new_product():
 @bp.route('/inventory/add_existing', methods=['POST'])
 @login_required
 def add_existing_product():
-    """
-    Add an existing product to seller's inventory.
-    """
-
-    # 🔥 Role check
     if current_user.role != 'seller':
         return "Unauthorized", 403
 
@@ -171,7 +142,6 @@ def add_existing_product():
 
     return redirect(url_for('inventory.inventory_view'))
 
-
 # =====================================================
 # Update Inventory Item
 # =====================================================
@@ -179,11 +149,6 @@ def add_existing_product():
 @bp.route('/inventory/update/<int:id>', methods=['POST'])
 @login_required
 def update_inventory(id):
-    """
-    Update quantity/price for an inventory item.
-    """
-
-    # 🔥 Role check
     if current_user.role != 'seller':
         return "Unauthorized", 403
 
@@ -217,7 +182,6 @@ def update_inventory(id):
 
     return redirect(url_for('inventory.inventory_view'))
 
-
 # =====================================================
 # Delete Inventory Item
 # =====================================================
@@ -225,11 +189,6 @@ def update_inventory(id):
 @bp.route('/inventory/delete/<int:id>', methods=['POST'])
 @login_required
 def delete_inventory(id):
-    """
-    Remove a product from seller's inventory.
-    """
-
-    # 🔥 Role check
     if current_user.role != 'seller':
         return "Unauthorized", 403
 
@@ -248,4 +207,44 @@ def delete_inventory(id):
     else:
         flash('Failed to delete', 'error')
 
+    return redirect(url_for('inventory.inventory_view'))
+
+# =====================================================
+# ✅ FINAL — Upload Product Image (NO FileExistsError)
+# =====================================================
+
+@bp.route('/inventory/upload_image/<int:pid>', methods=['POST'])
+@login_required
+def upload_product_image(pid):
+
+    if current_user.role != 'seller':
+        return "Unauthorized", 403
+
+    if 'image' not in request.files:
+        flash("No file part", "error")
+        return redirect(url_for('inventory.inventory_view'))
+
+    file = request.files['image']
+
+    if file.filename == '':
+        flash("No selected file", "error")
+        return redirect(url_for('inventory.inventory_view'))
+
+    filename = secure_filename(file.filename)
+
+    upload_folder = os.path.join(
+        current_app.root_path, 'static', 'images', 'uploads'
+    )
+
+    # ✅ ✅ ✅ 【关键修复点就在这里】
+    if not os.path.exists(upload_folder):
+        os.makedirs(upload_folder)
+
+    save_path = os.path.join(upload_folder, filename)
+    file.save(save_path)
+
+    image_url = f"images/uploads/{filename}"
+    Product.update_image(pid, image_url)
+
+    flash("Image uploaded successfully!", "success")
     return redirect(url_for('inventory.inventory_view'))

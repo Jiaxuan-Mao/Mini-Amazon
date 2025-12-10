@@ -114,17 +114,14 @@ class Product:
 
         params = {}
 
-        # Keyword search
         if query:
             sql += " AND (p.name ILIKE :q OR p.description ILIKE :q)"
             params["q"] = f"%{query}%"
 
-        # Category filter
         if category_id:
             sql += " AND p.category_id = :cid"
             params["cid"] = category_id
 
-        # Price filters
         if min_price is not None:
             sql += " AND p.price >= :minp"
             params["minp"] = min_price
@@ -133,15 +130,12 @@ class Product:
             sql += " AND p.price <= :maxp"
             params["maxp"] = max_price
 
-        # GROUP BY
         sql += " GROUP BY p.id"
 
-        # Rating filter (requires HAVING)
         if min_rating is not None:
             sql += " HAVING COALESCE(AVG(f.rating), 0) >= :min_rating"
             params["min_rating"] = min_rating
 
-        # Sorting
         if sort == "price_asc":
             sql += " ORDER BY p.price ASC"
         elif sort == "price_desc":
@@ -259,3 +253,24 @@ class Product:
 
         rows = app.db.execute(query, **params)
         return Product.get(rows[0][0]) if rows else None
+
+    # ============================================================
+    # ✅ NEW: UPDATE IMAGE ONLY (FOR INVENTORY UPLOAD)
+    # ============================================================
+    @staticmethod
+    def update_image(pid, image_url):
+        try:
+            rows = app.db.execute(
+                '''
+                UPDATE Products
+                SET image_url = :image_url
+                WHERE id = :pid
+                RETURNING id
+                ''',
+                pid=pid,
+                image_url=image_url
+            )
+            return Product.get(rows[0][0]) if rows else None
+        except Exception as e:
+            print("update_image error:", e)
+            return None
