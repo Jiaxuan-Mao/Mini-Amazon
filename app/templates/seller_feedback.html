@@ -53,3 +53,20 @@
         </tr>
       </thead>
       <tbody>
+        {% for r in product_reviews %}
+        <tr>
+          <td>{{ r.product_name }}</td>
+          <td>User {{ r.uid }}</td>
+          <td>{{ r.rating }}/5</td>
+          <td>{{ r.comment }}</td>
+          <td>{{ r.time_posted }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% else %}
+    <p class="text-muted">No product reviews yet.</p>
+  {% endif %}
+
+</div>
+{% endblock %}
