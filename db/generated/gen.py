@@ -27,29 +27,39 @@ def gen_users(num_users, seller_ratio=0.10):
             if uid % 10 == 0:
                 print(f"{uid}", end=" ", flush=True)
 
-            # Basic Info
+            # Fake Profile
             profile = fake.profile()
             email = profile["mail"]
             password = generate_password_hash(f"pass{uid}")
             firstname = profile["name"].split()[0]
             lastname = profile["name"].split()[-1]
 
-            # Assign roles
+            # Role assignment
             role = "seller" if uid < seller_count else "buyer"
 
-            # Output ONLY 6 columns to match schema
+            # Address (new) — sells often need this!
+            address = fake.address().replace("\n", ", ")
+
+            # Balance — default 0
+            balance = 0
+
+            # Output 8 columns
             writer.writerow([
                 uid,
                 email,
                 password,
                 firstname,
                 lastname,
-                role
+                role,
+                address,
+                balance
             ])
 
         print(f"{num_users} generated. Sellers: {seller_count}, Buyers: {num_users - seller_count}")
 
-    return list(range(seller_count))  # seller IDs
+    return list(range(seller_count))
+
+
 
 
 

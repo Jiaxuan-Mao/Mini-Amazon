@@ -1,12 +1,12 @@
 -- ===================== 1. Load Users =====================
-\COPY Users(id, email, password, firstname, lastname, role)FROM 'Users.csv' WITH (FORMAT csv, DELIMITER ',', NULL '');
+\COPY Users(id, email, password, firstname, lastname, role, address, balance)FROM 'Users.csv' WITH (FORMAT csv, DELIMITER ',', NULL '');
 
-UPDATE Users SET role = 'buyer' WHERE role IS NULL OR role = '';
 SELECT pg_catalog.setval(
   'public.users_id_seq',
   COALESCE((SELECT MAX(id) FROM Users) + 1, 1),
   false
 );
+
 
 -- ===================== 2. Load Categories =====================
 \COPY Categories(id, name)FROM 'Categories.csv' WITH (FORMAT csv, DELIMITER ',', NULL '');
