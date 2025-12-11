@@ -7,17 +7,16 @@ bp = Blueprint('sellers', __name__, url_prefix='/sellers')
 
 
 # =====================================================
-# Order Fulfillment - View Orders
+# Order Fulfillment - View All Orders
 # =====================================================
 
 @bp.route('/orders')
 @login_required
 def view_orders():
     """
-    View all orders for the current seller.
+    Show ALL order items related to the current seller.
     """
 
-    # 🔥 Role check
     if current_user.role != 'seller':
         return "Unauthorized - You are not a seller", 403
 
@@ -26,8 +25,10 @@ def view_orders():
     if status_filter and status_filter not in ['pending', 'fulfilled']:
         status_filter = None
 
+    # Items matching the filter
     order_items = OrderItem.get_all_by_seller(current_user.id, status=status_filter)
 
+    # Counts
     all_items = OrderItem.get_all_by_seller(current_user.id)
     pending_count = sum(1 for item in all_items if item.fulfillment_status == 'pending')
     fulfilled_count = sum(1 for item in all_items if item.fulfillment_status == 'fulfilled')
@@ -41,11 +42,14 @@ def view_orders():
     )
 
 
+# =====================================================
+# Seller Order Detail — NOW includes buyer info
+# =====================================================
+
 @bp.route('/orders/<int:order_id>')
 @login_required
 def order_detail(order_id):
 
-    # 🔥 Role check
     if current_user.role != 'seller':
         return "Unauthorized", 403
 
@@ -55,6 +59,7 @@ def order_detail(order_id):
         flash('Order not found', 'error')
         return redirect(url_for('sellers.view_orders'))
 
+    # All items in this order
     all_order_items = OrderItem.get_all_by_order(order_id)
     seller_items = [item for item in all_order_items if item.seller_id == current_user.id]
 
@@ -62,25 +67,45 @@ def order_detail(order_id):
         flash('You have no items in this order', 'error')
         return redirect(url_for('sellers.view_orders'))
 
+    # Calculate seller total
     seller_total = sum(float(item.unit_price) * item.quantity for item in seller_items)
 
+    # ===============================
+    # ⭐ GET BUYER INFO
+    # ===============================
+    buyer_row = app.db.execute('''
+        SELECT firstname, lastname, address
+        FROM Users
+        WHERE id = :uid
+    ''', uid=order.buyer_id)
+
+    if buyer_row:
+        buyer_first, buyer_last, address = buyer_row[0]
+        buyer_name = f"{buyer_first} {buyer_last}"
+        buyer_address = address if address else "No address provided"
+    else:
+        buyer_name = "Unknown"
+        buyer_address = "Unknown"
+
+    # Render final detail page
     return render_template(
         'seller_order_detail.html',
         order=order,
         order_items=seller_items,
-        seller_total=seller_total
+        seller_total=seller_total,
+        buyer_name=buyer_name,
+        buyer_address=buyer_address
     )
 
 
 # =====================================================
-# Order Fulfillment - Actions
+# Fulfill an Order Item — stay on same page
 # =====================================================
 
 @bp.route('/fulfill/<int:item_id>', methods=['POST'])
 @login_required
 def fulfill_item(item_id):
 
-    # 🔥 Role check
     if current_user.role != 'seller':
         return "Unauthorized", 403
 
@@ -96,7 +121,7 @@ def fulfill_item(item_id):
 
     if item.fulfillment_status == 'fulfilled':
         flash('Already fulfilled', 'warning')
-        return redirect(url_for('sellers.view_orders'))
+        return redirect(url_for('sellers.order_detail', order_id=item.order_id))
 
     updated_item = OrderItem.fulfill(item_id)
 
@@ -108,14 +133,18 @@ def fulfill_item(item_id):
     else:
         flash('Failed to fulfill item', 'error')
 
-    return redirect(url_for('sellers.view_orders'))
+    # ⭐ STAY on the SAME ORDER page
+    return redirect(url_for('sellers.order_detail', order_id=item.order_id))
 
+
+# =====================================================
+# Undo Fulfillment — stay on same page
+# =====================================================
 
 @bp.route('/unfulfill/<int:item_id>', methods=['POST'])
 @login_required
 def unfulfill_item(item_id):
 
-    # 🔥 Role check
     if current_user.role != 'seller':
         return "Unauthorized", 403
 
@@ -131,32 +160,33 @@ def unfulfill_item(item_id):
 
     if item.fulfillment_status == 'pending':
         flash('Already pending', 'warning')
-        return redirect(url_for('sellers.view_orders'))
+        return redirect(url_for('sellers.order_detail', order_id=item.order_id))
 
     try:
         app.db.execute('''
-UPDATE OrderItems
-SET fulfillment_status = 'pending',
-    fulfilled_at = NULL
-WHERE id = :id
-''', id=item_id)
+            UPDATE OrderItems
+            SET fulfillment_status = 'pending',
+                fulfilled_at = NULL
+            WHERE id = :id
+        ''', id=item_id)
 
         flash(f'Marked as pending: {item.product_name}', 'success')
-    except Exception as e:
+
+    except Exception:
         flash('Failed to unfulfill item', 'error')
 
-    return redirect(url_for('sellers.view_orders'))
+    # ⭐ STAY on the SAME ORDER PAGE
+    return redirect(url_for('sellers.order_detail', order_id=item.order_id))
 
 
 # =====================================================
-# JSON API Endpoints
+# JSON API
 # =====================================================
 
 @bp.route('/api/orders')
 @login_required
 def api_orders():
 
-    # 🔥 Role check
     if current_user.role != 'seller':
         return jsonify({"error": "Unauthorized"}), 403
 
@@ -174,7 +204,6 @@ def api_orders():
 @login_required
 def api_fulfill_item(item_id):
 
-    # 🔥 Role check
     if current_user.role != 'seller':
         return jsonify({'success': False, 'error': 'Unauthorized'}), 403
 

@@ -18,6 +18,8 @@
     </div>
     <div class="card-body">
       <div class="row">
+
+        <!-- Left Column — Order Information -->
         <div class="col-md-6">
           <h6 class="text-muted">Order Information</h6>
           <table class="table table-sm table-borderless">
@@ -32,14 +34,15 @@
             <tr>
               <td><strong>Order Status:</strong></td>
               <td>
-                {% if order.order_status == 'pending' %}
+                {# ⭐ 根据当前卖家的 items 计算整体状态 #}
+                {% set fulfilled_count = order_items|selectattr('fulfillment_status', 'equalto', 'fulfilled')|list|length %}
+                {% set total_count = order_items|length %}
+                {% if fulfilled_count == 0 %}
                   <span class="badge badge-warning">Pending</span>
-                {% elif order.order_status == 'processing' %}
+                {% elif fulfilled_count < total_count %}
                   <span class="badge badge-info">Processing</span>
-                {% elif order.order_status == 'completed' %}
-                  <span class="badge badge-success">Completed</span>
                 {% else %}
-                  <span class="badge badge-secondary">{{ order.order_status }}</span>
+                  <span class="badge badge-success">Completed</span>
                 {% endif %}
               </td>
             </tr>
@@ -47,8 +50,18 @@
               <td><strong>Total Order Amount:</strong></td>
               <td>${{ '%.2f'|format(order.total_amount) }}</td>
             </tr>
+            <tr>
+              <td><strong>Buyer Name:</strong></td>
+              <td>{{ buyer_name }}</td>
+            </tr>
+            <tr>
+              <td><strong>Buyer Address:</strong></td>
+              <td>{{ buyer_address }}</td>
+            </tr>
           </table>
         </div>
+
+        <!-- Right Column — Seller's Portion -->
         <div class="col-md-6">
           <h6 class="text-muted">Your Portion</h6>
           <table class="table table-sm table-borderless">
@@ -69,6 +82,7 @@
             </tr>
           </table>
         </div>
+
       </div>
     </div>
   </div>
@@ -111,24 +125,15 @@
             <tbody>
               {% for item in order_items %}
               <tr class="{% if item.fulfillment_status == 'fulfilled' %}table-success{% endif %}">
-                <!-- Item ID -->
+                
                 <td>{{ item.id }}</td>
-                
-                <!-- Product Name -->
                 <td><strong>{{ item.product_name }}</strong></td>
-                
-                <!-- Quantity -->
                 <td class="text-center">{{ item.quantity }}</td>
-                
-                <!-- Unit Price -->
                 <td class="text-right">${{ '%.2f'|format(item.unit_price) }}</td>
-                
-                <!-- Total Price -->
                 <td class="text-right">
                   <strong>${{ '%.2f'|format(item.quantity * item.unit_price) }}</strong>
                 </td>
                 
-                <!-- Status -->
                 <td>
                   {% if item.fulfillment_status == 'pending' %}
                     <span class="badge badge-warning">Pending</span>
@@ -137,7 +142,6 @@
                   {% endif %}
                 </td>
                 
-                <!-- Fulfilled Date -->
                 <td>
                   <small>
                     {% if item.fulfilled_at %}
@@ -148,7 +152,6 @@
                   </small>
                 </td>
                 
-                <!-- Action Buttons -->
                 <td class="text-center">
                   {% if item.fulfillment_status == 'pending' %}
                     <form action="{{ url_for('sellers.fulfill_item', item_id=item.id) }}" 
@@ -170,6 +173,7 @@
                     </form>
                   {% endif %}
                 </td>
+
               </tr>
               {% endfor %}
             </tbody>
@@ -192,7 +196,7 @@
     </div>
   </div>
 
-  <!-- Action Buttons at Bottom -->
+  <!-- Bottom Action Buttons -->
   <div class="mt-4 text-center">
     {% set all_fulfilled = order_items|selectattr('fulfillment_status', 'equalto', 'fulfilled')|list|length == order_items|length %}
     {% if all_fulfilled %}
