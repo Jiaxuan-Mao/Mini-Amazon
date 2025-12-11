@@ -101,7 +101,6 @@ def gen_products(num_products):
 
             category_id = random.choice(list(CATEGORIES.keys()))
 
-            # 旧逻辑：按类别生成不同 name
             for _ in range(10):
                 if category_id == 1:
                     name = fake.word().capitalize() + " " + fake.word().capitalize()
@@ -132,7 +131,7 @@ def gen_products(num_products):
                     used_names.add(name)
                     break
 
-            # 旧逻辑：按类别生成不同 price & description
+            
             if category_id == 1:
                 description = f"Fresh and delicious {fake.word()} made from natural ingredients."
                 price = round(random.uniform(1.00, 30.00), 2)
