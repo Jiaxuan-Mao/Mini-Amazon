@@ -3,200 +3,111 @@
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
-<style>
-    .star-rating input {
-        display: none;
-    }
-    .star-rating label {
-        font-size: 28px;
-        color: #ccc;
-        cursor: pointer;
-    }
-    .star-rating input:checked ~ label {
-        color: #f5b50a;
-    }
-    .star-rating label:hover,
-    .star-rating label:hover ~ label {
-        color: #f5b50a;
-    }
-    .review-card {
-        border: 1px solid #ddd;
-        border-radius: 10px;
-        padding: 15px;
-        margin-bottom: 12px;
-        background: #fafafa;
-    }
-
-    /* --- placeholder image --- */
-    .img-placeholder {
-        width: 100%;
-        height: 240px;
-        background: #eaeaea;
-        border-radius: 8px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #888;
-        font-size: 20px;
-        font-weight: bold;
-    }
-</style>
-
 <div class="container mt-4">
 
-    <!-- ===========================
-         Product Info Card (with placeholder image)
-    ============================ -->
+    <!-- Product Info -->
     <div class="card mb-4">
         <div class="row g-0">
 
-            <div class="col-md-4 p-3">
-                <!-- We keep image_url but show a placeholder instead -->
-                <div class="img-placeholder">
-                    Image Not Shown
-                </div>
-                <!-- If you ever want to show real image:
-                <img src="{{ product.image_url }}" class="img-fluid rounded">
-                -->
+            <!-- ✅ 商品图片 -->
+            <div class="col-md-4 p-3 text-center">
+
+                {% if product.image_url %}
+                    <img src="{{ url_for('static', filename=product.image_url) }}"
+                         class="img-fluid rounded"
+                         alt="Product Image">
+                {% else %}
+                    <div class="img-placeholder text-muted">
+                        No Image Available
+                    </div>
+                {% endif %}
+
             </div>
 
             <div class="col-md-8 p-4">
                 <h2>{{ product.name }}</h2>
                 <h4 class="text-success">$ {{ product.price }}</h4>
+
                 <p>{{ product.description }}</p>
-
-                <p class="text-muted">
-                    Category: {{ category_name }}
-                </p>
-
-                <p class="text-muted small">
-                    (Stored image URL: {{ product.image_url }})
-                </p>
+                <p class="text-muted">Category: {{ category_name }}</p>
             </div>
 
         </div>
     </div>
 
-    <!-- ===========================
-         Seller Offers
-    ============================ -->
-    <h3 class="mt-4">Available Sellers</h3>
-
+    <!-- Sellers -->
     {% if sellers %}
-        <div class="row">
-            {% for s in sellers %}
-            <div class="col-md-4">
-                <div class="card mb-3 shadow-sm">
-                    <div class="card-body">
-                        <h5 class="card-title">Seller #{{ s.seller_id }}</h5>
-                        <p class="card-text">
-                            <b>Price:</b> ${{ s.price }}<br>
-                            <b>Stock:</b> {{ s.quantity }}
-                        </p>
+    <h3>Available Sellers</h3>
+    <div class="row">
+        {% for s in sellers %}
+        <div class="col-md-4">
+            <div class="card mb-3 shadow-sm">
+                <div class="card-body">
 
-                        {% if current_user.is_authenticated %}
-                        <form method="post" action="{{ url_for('cart.add') }}">
-                            <input type="hidden" name="inventory_id" value="{{ s.id }}">
-                            <div class="input-group">
-                                <input type="number" class="form-control" min="1"
-                                       max="{{ s.quantity }}" value="1" name="qty" required>
-                                <button type="submit" class="btn btn-primary">Add to Cart</button>
-                            </div>
-                        </form>
-                        {% else %}
-                        <p class="text-muted small">
-                            <a href="{{ url_for('users.login') }}" class="btn btn-sm btn-outline-primary">Login to Add to Cart</a>
-                        </p>
-                        {% endif %}
+                    <h5 class="card-title">
+                        <a href="{{ url_for('feedback.seller_detail',
+                                            sid=s.seller_id,
+                                            read_only='true',
+                                            pid=product.id) }}">
+                            Seller #{{ s.seller_id }}
+                        </a>
+                    </h5>
 
-                    </div>
+                    <p>
+                        <b>Price:</b> ${{ s.price }}<br>
+                        <b>Stock:</b> {{ s.quantity }}
+                    </p>
+
+                    {% if current_user.is_authenticated and current_user.role == 'buyer' %}
+                    <form method="post" action="{{ url_for('cart.add') }}">
+                        <input type="hidden" name="inventory_id" value="{{ s.id }}">
+                        <div class="input-group">
+                            <input type="number" name="qty"
+                                   value="1" min="1" max="{{ s.quantity }}"
+                                   class="form-control">
+                            <button class="btn btn-primary">Add to Cart</button>
+                        </div>
+                    </form>
+                    {% endif %}
+
                 </div>
             </div>
-            {% endfor %}
         </div>
-    {% else %}
-        <div class="alert alert-warning">
-            <strong>⚠️ No sellers currently offer this product.</strong><br>
-            <small>This product is not available for purchase at the moment. Please check back later or browse other products.</small>
-        </div>
+        {% endfor %}
+    </div>
     {% endif %}
 
 
     <hr>
 
-    <!-- ===========================
-         Reviews Summary
-    ============================ -->
+    <!-- Reviews -->
     <h3>Customer Reviews</h3>
-    <p>
-        ⭐ <b>{{ avg_rating|round(1) }}</b> / 5  
-        ({{ review_count }} reviews)
-    </p>
+    <p>⭐ <b>{{ avg_rating|round(1) }}</b> / 5 ({{ review_count }} reviews)</p>
 
-    <!-- ===========================
-         My Review
-    ============================ -->
-    {% if current_user.is_authenticated %}
-        <div class="card p-3 mb-4">
-            <h5>Your Review</h5>
-
-            <form method="post" action="{{ url_for('feedback.submit_product_review', pid=product.id) }}">
-
-                <div class="star-rating mb-2">
-                    {% for i in range(5,0,-1) %}
-                        <input type="radio" id="star{{ i }}" name="rating" value="{{ i }}"
-                               {% if my_feedback and my_feedback.rating == i %}checked{% endif %}>
-                        <label for="star{{ i }}"><i class="fa-solid fa-star"></i></label>
-                    {% endfor %}
-                </div>
-
-                <textarea class="form-control mb-2" name="comment" rows="3"
-                          placeholder="Write your review...">
-                    {% if my_feedback %}{{ my_feedback.comment }}{% endif %}
-                </textarea>
-
-                <button class="btn btn-success">Submit Review</button>
-
-                {% if my_feedback %}
-                <button class="btn btn-danger"
-                        formaction="{{ url_for('feedback.delete_product_review', pid=product.id) }}"
-                        formmethod="post">
-                    Delete
-                </button>
-                {% endif %}
-            </form>
-        </div>
-    {% endif %}
-
-    <!-- ===========================
-         All Reviews
-    ============================ -->
     <h4>All Reviews</h4>
 
     {% for r in reviews %}
-        <div class="review-card">
-
-            <div>
-                <span class="text-warning">
-                    {% for i in range(r.rating) %}
-                        <i class="fa-solid fa-star"></i>
-                    {% endfor %}
-                </span>
-                <span class="text-muted">({{ r.rating }}/5)</span>
-            </div>
-
-            <p class="mt-2">{{ r.comment }}</p>
-
-            <small class="text-muted">Posted: {{ r.time_posted }}</small>
-
-            <form method="post"
-                  action="{{ url_for('feedback.mark_review_helpful', fid=r.fid) }}"
-                  class="mt-2">
-                <button class="btn btn-outline-primary btn-sm">
-                    👍 Helpful ({{ r.helpful }})
-                </button>
-            </form>
+    <div class="review-card mt-3 p-3 border rounded">
+        <div>
+            <span class="text-warning">
+                {% for i in range(r.rating) %}
+                <i class="fa-solid fa-star"></i>
+                {% endfor %}
+            </span>
+            <span class="text-muted">({{ r.rating }}/5)</span>
         </div>
+
+        <p class="mt-2">{{ r.comment }}</p>
+        <small class="text-muted">Posted: {{ r.time_posted }}</small>
+
+        <form method="post"
+              action="{{ url_for('feedback.mark_review_helpful', fid=r.fid) }}"
+              class="mt-2">
+            <button class="btn btn-outline-primary btn-sm">
+                👍 Helpful ({{ r.helpful }})
+            </button>
+        </form>
+    </div>
     {% endfor %}
 
 </div>

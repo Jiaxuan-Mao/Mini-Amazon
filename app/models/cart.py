@@ -128,42 +128,58 @@ class Cart:
 
     @staticmethod
     def add_item(buyer_id: int, inventory_id: int, qty: int) -> None:
-        """添加商品到购物车，如果已存在则更新数量"""
+        """添加商品到购物车。如果已存在，则增加数量。"""
         buyer_id = Cart._ensure_pos_int(buyer_id, "buyer_id")
         inventory_id = Cart._ensure_pos_int(inventory_id, "inventory_id")
         qty = Cart._ensure_pos_int(qty, "qty")
-        if qty == 0:
+        if qty <= 0:
             raise ValueError("qty must be >= 1")
 
+        # 首先获取 product_id 从 inventory
+        inv_rows = app.db.execute(
+            """
+            SELECT product_id, quantity, price
+            FROM inventory
+            WHERE id = :inventory_id
+            """,
+            inventory_id=inventory_id
+        )
+        
+        if not inv_rows:
+            raise ValueError(f"Inventory item {inventory_id} not found")
+        
+        product_id = inv_rows[0][0]
+        available_qty = inv_rows[0][1]
+        
+        # 检查库存是否足够
+        existing_rows = app.db.execute(
+            """
+            SELECT qty FROM carts
+            WHERE buyer_id = :buyer_id AND inventory_id = :inventory_id
+            """,
+            buyer_id=buyer_id, inventory_id=inventory_id
+        )
+        
+        current_cart_qty = existing_rows[0][0] if existing_rows else 0
+        total_needed = current_cart_qty + qty
+        
+        if total_needed > available_qty:
+            raise ValueError(f"Insufficient inventory. Available: {available_qty}, Requested: {total_needed}")
+
+        # 使用 INSERT ... ON CONFLICT 来处理已存在的情况
         app.db.execute(
             """
             INSERT INTO carts (buyer_id, product_id, inventory_id, qty, is_saved_for_later, created_at, updated_at)
-            SELECT 
-                :buyer_id,
-                i.product_id,
-                :inventory_id,
-                :qty,
-                FALSE,
-                (current_timestamp AT TIME ZONE 'UTC'),
-                (current_timestamp AT TIME ZONE 'UTC')
-            FROM inventory i
-            WHERE i.id = :inventory_id
+            VALUES (:buyer_id, :product_id, :inventory_id, :qty, FALSE, 
+                    (current_timestamp AT TIME ZONE 'UTC'), 
+                    (current_timestamp AT TIME ZONE 'UTC'))
             ON CONFLICT (buyer_id, inventory_id)
             DO UPDATE SET
                 qty = carts.qty + :qty,
                 updated_at = (current_timestamp AT TIME ZONE 'UTC')
             """,
-            buyer_id=buyer_id, inventory_id=inventory_id, qty=qty
-        )
-
-    @staticmethod
-    def clear(buyer_id: int) -> None:
-        """清空购物车（只删除非 saved_for_later 的商品）"""
-        buyer_id = Cart._ensure_pos_int(buyer_id, "buyer_id")
-        app.db.execute(
-            """
-            DELETE FROM carts
-            WHERE buyer_id = :buyer_id AND is_saved_for_later = FALSE
-            """,
-            buyer_id=buyer_id
+            buyer_id=buyer_id,
+            product_id=product_id,
+            inventory_id=inventory_id,
+            qty=qty
         )

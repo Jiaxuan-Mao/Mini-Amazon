@@ -12,10 +12,9 @@ class Feedback:
         self.comment = comment
         self.time_posted = time_posted
         self.time_updated = time_updated or time_posted
-        # 可选属性：后面 get_for_xxx 时会手动加上
         self.helpful = 0
 
-    # ========= M3：最近 5 条（保持原样） =========
+    # ========= Recent 5 feedbacks =========
     @staticmethod
     def recent_by_user(uid):
         rows = app.db.execute("""
@@ -27,7 +26,7 @@ class Feedback:
         """, uid=uid)
         return [Feedback(*row) for row in rows]
 
-    # ========= M4：该用户所有反馈（产品 + 卖家） =========
+    # ========= All feedback by user =========
     @staticmethod
     def all_by_user(uid):
         rows = app.db.execute("""
@@ -39,15 +38,9 @@ class Feedback:
         """, uid=uid)
         return [Feedback(*row) for row in rows]
 
-    # ========= 产品相关 =========
+    # ========= Product feedback =========
     @staticmethod
     def get_for_product(pid):
-        """
-        返回该产品的所有评价，并按：
-        1) helpful 数量（降序）
-        2) time_posted（降序）
-        排序。
-        """
         rows = app.db.execute("""
             SELECT
               f.fid, f.uid, f.target_type, f.target_id,
@@ -64,7 +57,7 @@ class Feedback:
 
         feedbacks = []
         for row in rows:
-            fb = Feedback(*row[:-1])  # 最后一个是 helpful
+            fb = Feedback(*row[:-1])
             fb.helpful = int(row[-1])
             feedbacks.append(fb)
         return feedbacks
@@ -117,10 +110,9 @@ class Feedback:
         """, pid=pid)
 
         avg_rating, count = rows[0]
-        return (float(avg_rating) if avg_rating is not None else 0.0,
-                count)
+        return (float(avg_rating) if avg_rating is not None else 0.0, count)
 
-    # ========= 卖家相关 =========
+    # ========= Seller feedback =========
     @staticmethod
     def get_for_seller(sid):
         rows = app.db.execute("""
@@ -192,38 +184,52 @@ class Feedback:
         """, sid=sid)
 
         avg_rating, count = rows[0]
-        return (float(avg_rating) if avg_rating is not None else 0.0,
-                count)
+        return (float(avg_rating) if avg_rating is not None else 0.0, count)
 
-    # ========= 只允许“买过这个 seller 的人”评价 =========
+    # ========= Only users who purchased from this seller can review =========
     @staticmethod
-    def user_has_purchased_from_seller(uid, sid) -> bool:
-        # Check if user has purchased from this seller through OrderItems
-        # This is more accurate than checking Purchases + Inventory
+    def user_has_purchased_from_seller(uid, sid):
+        """
+        100% correct version based on your real DB schema:
+        Orders(buyer_id) + OrderItems(seller_id)
+        OR legacy Purchases(uid) + Inventory(product_id, seller_id)
+        """
+
+        # ---- new M4 orders system ----
         rows = app.db.execute("""
             SELECT EXISTS (
                 SELECT 1
-                FROM OrderItems oi
-                JOIN Orders o ON oi.order_id = o.id
+                FROM Orders o
+                JOIN OrderItems oi ON o.id = oi.order_id
                 WHERE o.buyer_id = :uid
                   AND oi.seller_id = :sid
             )
         """, uid=uid, sid=sid)
 
-        return bool(rows[0][0])
+        if rows and rows[0][0]:
+            return True
 
-    # ========= Helpful 投票 =========
+        # ---- legacy M3 purchases ----
+        rows = app.db.execute("""
+            SELECT EXISTS (
+                SELECT 1
+                FROM Purchases pu
+                JOIN Inventory i ON pu.pid = i.product_id
+                WHERE pu.uid = :uid
+                  AND i.seller_id = :sid
+            )
+        """, uid=uid, sid=sid)
+
+        return bool(rows[0][0]) if rows else False
+
+    # ========= Helpful vote =========
     @staticmethod
     def vote_helpful(uid, fid, value: int = 1):
-        """
-        给某条 feedback 点“有用”。目前只支持 value = 1，
-        重复点击会覆盖为 1，不会报错。
-        """
         app.db.execute("""
             INSERT INTO feedback_votes (uid, fid, value)
             VALUES (:uid, :fid, :value)
             ON CONFLICT (uid, fid)
             DO UPDATE SET
-              value      = :value,
-              time_voted = (current_timestamp AT TIME ZONE 'UTC')
+                value      = :value,
+                time_voted = (current_timestamp AT TIME ZONE 'UTC')
         """, uid=uid, fid=fid, value=value)

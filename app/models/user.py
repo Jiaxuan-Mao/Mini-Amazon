@@ -3,19 +3,17 @@ from flask import current_app as app
 from werkzeug.security import generate_password_hash, check_password_hash
 from .. import login
 
-
 class User(UserMixin):
-    def __init__(self, id, email, firstname, lastname, balance=0, address=None):
-        # Always store user ID as integer
+    def __init__(self, id, email, firstname, lastname, role, address):
         try:
             self.id = int(id)
-        except (TypeError, ValueError):
+        except:
             self.id = None
 
         self.email = email
         self.firstname = firstname
         self.lastname = lastname
-        self.balance = float(balance) if balance is not None else 0.0
+        self.role = role
         self.address = address
 
     # -------------------------------
@@ -24,19 +22,20 @@ class User(UserMixin):
     @staticmethod
     def get_by_auth(email, password):
         rows = app.db.execute("""
-            SELECT password, id, email, firstname, lastname, balance, address
+            SELECT password, id, email, firstname, lastname, role, address
             FROM Users
             WHERE email = :email
         """, email=email)
 
         if not rows:
-            return None  # email not found
+            return None
 
-        hashed_pw, id, email, firstname, lastname, balance, address = rows[0]
+        hashed_pw, id, email, firstname, lastname, role, address = rows[0]
+
         if not check_password_hash(hashed_pw, password):
-            return None  # wrong password
+            return None
 
-        return User(id, email, firstname, lastname, balance, address)
+        return User(id, email, firstname, lastname, role, address)
 
     @staticmethod
     def email_exists(email):
@@ -49,18 +48,18 @@ class User(UserMixin):
     # Register new user
     # -------------------------------
     @staticmethod
-    def register(email, password, firstname, lastname, address=None):
+    def register(email, password, firstname, lastname, role):
         try:
             rows = app.db.execute("""
-                INSERT INTO Users(email, password, firstname, lastname, address)
-                VALUES(:email, :password, :firstname, :lastname, :address)
+                INSERT INTO Users(email, password, firstname, lastname, role, address)
+                VALUES(:email, :password, :firstname, :lastname, :role, '')
                 RETURNING id
             """,
             email=email,
             password=generate_password_hash(password),
             firstname=firstname,
             lastname=lastname,
-            address=address)
+            role=role)
 
             uid = int(rows[0][0])
             return User.get(uid)
@@ -75,14 +74,13 @@ class User(UserMixin):
     @staticmethod
     @login.user_loader
     def get(user_id):
-        """Load a user for Flask-Login. Flask passes user_id as str, so convert to int."""
         try:
             uid = int(user_id)
-        except (TypeError, ValueError):
+        except:
             return None
 
         rows = app.db.execute("""
-            SELECT id, email, firstname, lastname, balance, address
+            SELECT id, email, firstname, lastname, role, address
             FROM Users
             WHERE id = :id
         """, id=uid)

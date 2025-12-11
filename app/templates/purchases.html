@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}My Orders{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+  <h1 class="mb-4">My Orders</h1>
+
+  <!-- ===================== 搜索栏 ===================== -->
+  <form method="get" class="mb-3">
+      <input type="text" name="k" class="form-control"
+             placeholder="Search product name..."
+             value="{{ keyword }}">
+  </form>
+
+  <!-- ===================== 消费折线图 ===================== -->
+  <div class="card mb-4 p-3">
+      <h5>Monthly Spending Trend</h5>
+      <canvas id="spendChart" height="100"></canvas>
+  </div>
+
+  <!-- ===================== 消息 ===================== -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div class="alert alert-{{ 'danger' if category=='error' else 'success' }}">
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <!-- ===================== 订单表 ===================== -->
+  {% if orders|length == 0 %}
+    <div class="alert alert-info">
+      No matching orders.
+    </div>
+  {% else %}
+    <table class="table table-bordered table-hover mt-3">
+      <thead class="table-dark">
+        <tr>
+          <th>Order ID</th>
+          <th>Total Amount</th>
+          <th>Items</th>
+          <th>Status</th>
+          <th>Date</th>
+          <th>Detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+        <tr>
+          <td>{{ o.order_id }}</td>
+          <td>${{ '%.2f'|format(o.total_amount) }}</td>
+          <td>{{ o.item_count }}</td>
+          <td>
+            {% if o.fulfilled %}
+              <span class="text-success">Fulfilled</span>
+            {% else %}
+              <span class="text-warning">{{ o.order_status }}</span>
+            {% endif %}
+          </td>
+          <td>{{ o.time }}</td>
+          <td>
+            <a href="{{ url_for('orders.buyer_order_detail', order_id=o.order_id) }}"
+               class="btn btn-sm btn-primary">View</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+
+</div>
+
+<!-- ===================== Chart.js ===================== -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+fetch("{{ url_for('users.purchases_chart_data', user_id=user_id) }}")
+  .then(r => r.json())
+  .then(data => {
+      const ctx = document.getElementById('spendChart').getContext('2d');
+      new Chart(ctx, {
+          type: 'line',
+          data: {
+              labels: data.labels,
+              datasets: [{
+                  label: 'Monthly Spend ($)',
+                  data: data.values,
+                  borderWidth: 3,
+                  borderColor: 'blue',
+                  backgroundColor: 'rgba(30,144,255,0.2)',
+              }]
+          }
+      });
+  });
+</script>
+
+{% endblock %}

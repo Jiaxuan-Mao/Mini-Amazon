@@ -7,10 +7,9 @@
 
   <!-- libs -->
   <script src="//code.jquery.com/jquery-1.11.1.min.js"></script>
-  <link href="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" rel="stylesheet" id="bootstrap-css">
+  <link href="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/css/bootstrap.min.css" rel="stylesheet">
   <script src="//maxcdn.bootstrapcdn.com/bootstrap/4.0.0/js/bootstrap.min.js"></script>
 
-  <!-- your css -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/example.css') }}">
 
   <style>
@@ -33,81 +32,153 @@
   <div class="container-fluid">
     <div class="row">
 
-      <!-- Sidebar -->
       <nav class="col-12 col-md-3 col-lg-2 sidenav">
-        {% block msg %}
-          <div class="px-3 mb-3">
-            <a class="brand-title h4 d-block mb-0" href="{{ url_for('products.list_products') }}">
-              CompSci 316 Mini Amazon
+
+        <!-- Brand -->
+        <div class="px-3 mb-3">
+          <a class="brand-title h4 d-block mb-0" href="{{ url_for('products.list_products') }}">
+            CompSci 316 Mini Amazon
+          </a>
+        </div>
+
+        <!-- User greeting -->
+        <div class="px-3 mb-3 text-right">
+          {% if current_user.is_authenticated %}
+            <span class="text-light">Hello {{ current_user.firstname }}!</span>
+            <a href="{{ url_for('users.logout') }}" class="btn btn-light btn-sm ml-2">Log out</a>
+          {% else %}
+            <a href="{{ url_for('users.login') }}" class="btn btn-light btn-sm">Log in</a>
+          {% endif %}
+        </div>
+
+        <!-- Navigation -->
+        <div class="list-group px-3">
+
+          <!-- Products -->
+          <a class="list-group-item list-group-item-action
+                {% if request.endpoint and request.endpoint.startswith('products.') %}
+                    active text-dark bg-light
+                {% else %}
+                    bg-dark text-white
+                {% endif %}"
+             href="{{ url_for('products.list_products') }}">
+             🛍️ Products
+          </a>
+
+          <!-- Top -->
+          <a class="list-group-item list-group-item-action
+                {% if request.endpoint and request.endpoint.startswith('top.') %}
+                    active text-dark bg-light
+                {% else %}
+                    bg-dark text-white
+                {% endif %}"
+             href="{{ url_for('top.top_products') }}">
+             🔥 Top
+          </a>
+
+          {% if current_user.is_authenticated %}
+
+            <!-- My Account -->
+            <a class="list-group-item list-group-item-action
+                  {% if request.endpoint in ['users.account','users.edit_account'] %}
+                      active text-dark bg-light
+                  {% else %}
+                      bg-dark text-white
+                  {% endif %}"
+               href="{{ url_for('users.account') }}">
+               👤 My Account
             </a>
-          </div>
 
-          <div class="px-3 mb-3 text-right">
-            {% if current_user.is_authenticated %}
-              <span class="text-light">Hello {{ current_user.firstname }}!</span>
-              <a href="{{ url_for('users.logout') }}" type="button" class="btn btn-light btn-sm ml-2">Log out</a>
-            {% else %}
-              <a href="{{ url_for('users.login') }}" type="button" class="btn btn-light btn-sm">Log in</a>
-            {% endif %}
-          </div>
-
-          <!-- Side navigation links -->
-          <div class="list-group px-3">
-            <!-- Products -->
+            <!-- Wallet -->
             <a class="list-group-item list-group-item-action
-                      {% if request.endpoint == 'products.list_products' %}active text-dark bg-light{% else %}bg-dark text-white{% endif %}"
-               href="{{ url_for('products.list_products') }}">🛍️ Products</a>
-
-            <!-- Top K -->
-            <a class="list-group-item list-group-item-action
-                      {% if request.endpoint == 'products.list_products' and request.args.get('k') %}active text-dark bg-light{% else %}bg-dark text-white{% endif %}"
-               href="{{ url_for('products.list_products') }}?k=10">🔥 Top</a>
-
-            <!-- Feedback -->
-            <a class="list-group-item list-group-item-action
-                      {% if request.endpoint == 'feedback.feedback_view' %}active text-dark bg-light{% else %}bg-dark text-white{% endif %}"
-               href="{{ url_for('feedback.feedback_view',
-                                uid=(current_user.id if current_user.is_authenticated else 0)) }}">
-              💬 Feedback
+                  {% if request.endpoint == 'users.wallet' %}
+                      active text-dark bg-light
+                  {% else %}
+                      bg-dark text-white
+                  {% endif %}"
+               href="{{ url_for('users.wallet') }}">
+               💰 Wallet
             </a>
 
-            {% if current_user.is_authenticated %}
-              <!-- My Account -->
-              <a class="list-group-item list-group-item-action
-                        {% if request.endpoint == 'users.account' %}active text-dark bg-light{% else %}bg-dark text-white{% endif %}"
-                 href="{{ url_for('users.account') }}">👤 My Account</a>
+            {% if current_user.role == 'buyer' %}
 
-              <!-- My Purchases -->
+              <!-- Buyer Feedback -->
               <a class="list-group-item list-group-item-action
-                        {% if request.endpoint == 'users.my_purchases' %}active text-dark bg-light{% else %}bg-dark text-white{% endif %}"
-                 href="{{ url_for('users.my_purchases') }}">📜 My Purchases</a>
+                    {% if request.endpoint == 'feedback.feedback_view' %}
+                        active text-dark bg-light
+                    {% else %}
+                        bg-dark text-white
+                    {% endif %}"
+                 href="{{ url_for('feedback.feedback_view', uid=current_user.id) }}">
+                 💬 My Feedback
+              </a>
 
               <!-- Cart -->
               <a class="list-group-item list-group-item-action
-                        {% if request.endpoint in ['cart.get_my_cart', 'cart.update_qty', 'cart.toggle_save', 'cart.remove_item', 'cart.checkout', 'cart.checkout_confirmation'] %}
-                            active text-dark bg-light
-                        {% else %}bg-dark text-white{% endif %}"
-                 href="{{ url_for('cart.get_my_cart') }}">🧺 Cart</a>
+                    {% if request.endpoint == 'cart.get_my_cart' %}
+                        active text-dark bg-light
+                    {% else %}
+                        bg-dark text-white
+                    {% endif %}"
+                 href="{{ url_for('cart.get_my_cart') }}">
+                 🧺 Cart
+              </a>
 
-              <!-- My Inventory -->
+              <!-- Purchases -->
               <a class="list-group-item list-group-item-action
-                        {% if request.endpoint == 'inventory.inventory_view' %}
-                            active text-dark bg-light
-                        {% else %}bg-dark text-white{% endif %}"
-                 href="{{ url_for('inventory.inventory_view') }}">📦 My Inventory</a>
+                    {% if request.endpoint == 'users.get_user_purchases' %}
+                        active text-dark bg-light
+                    {% else %}
+                        bg-dark text-white
+                    {% endif %}"
+                 href="{{ url_for('users.get_user_purchases', user_id=current_user.id) }}">
+                 📜 My Purchases
+              </a>
+
+            {% endif %}  <!-- END buyer section -->
+
+            {% if current_user.role == 'seller' %}
+
+              <!-- Seller Feedback -->
+              <a class="list-group-item list-group-item-action
+                    {% if request.endpoint == 'feedback.seller_feedback_page' %}
+                        active text-dark bg-light
+                    {% else %}
+                        bg-dark text-white
+                    {% endif %}"
+                 href="{{ url_for('feedback.seller_feedback_page', sid=current_user.id) }}">
+                 📊 My Seller Feedback
+              </a>
+
+              <!-- Inventory -->
+              <a class="list-group-item list-group-item-action
+                    {% if request.endpoint == 'inventory.inventory_view' %}
+                        active text-dark bg-light
+                    {% else %}
+                        bg-dark text-white
+                    {% endif %}"
+                 href="{{ url_for('inventory.inventory_view') }}">
+                 📦 My Inventory
+              </a>
 
               <!-- Order Fulfillment -->
               <a class="list-group-item list-group-item-action
-                        {% if request.endpoint in ['sellers.view_orders', 'sellers.order_detail'] %}
-                            active text-dark bg-light
-                        {% else %}bg-dark text-white{% endif %}"
-                 href="{{ url_for('sellers.view_orders') }}">📋 Order Fulfillment</a>
-            {% endif %}
-          </div>
-        {% endblock %}
+                    {% if request.endpoint in ['sellers.view_orders','sellers.order_detail'] %}
+                        active text-dark bg-light
+                    {% else %}
+                        bg-dark text-white
+                    {% endif %}"
+                 href="{{ url_for('sellers.view_orders') }}">
+                 📋 Order Fulfillment
+              </a>
+
+            {% endif %}  <!-- END seller section -->
+
+          {% endif %}  <!-- END authenticated section -->
+
+        </div>
       </nav>
 
-      <!-- Main content -->
       <main class="col-12 col-md-9 col-lg-10 main">
         {% block content %}{% endblock %}
       </main>

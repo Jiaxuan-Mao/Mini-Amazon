@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+{% block title %}Order Detail{% endblock %}
+
+{% block content %}
+<div class="container mt-4" style="max-width: 900px;">
+
+  <h2 class="mb-3">Order #{{ order.id }}</h2>
+
+  <div class="card mb-4">
+    <div class="card-body">
+      <p><strong>Total Amount:</strong>
+        ${{ '%.2f'|format(order.total_amount) }}
+      </p>
+
+      <p><strong>Status:</strong> {{ order.order_status }}</p>
+
+      <p><strong>Placed At:</strong>
+        {{ order.created_at }}
+      </p>
+    </div>
+  </div>
+
+  <h4 class="mt-4">Items</h4>
+  <table class="table table-bordered">
+    <thead class="table-light">
+      <tr>
+        <th>Product</th>
+        <th>Seller ID</th>
+        <th>Quantity</th>
+        <th>Unit Price</th>
+        <th>Status</th>
+        <th>Subtotal</th>
+        <th>Review</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {% for item in items %}
+      {% set pf = product_feedback_map.get(item.product_id) %}
+      {% set sf = seller_feedback_map.get(item.seller_id) %}
+      <tr>
+        <td>{{ item.product_name }}</td>
+        <td>{{ item.seller_id }}</td>
+        <td>{{ item.quantity }}</td>
+        <td>${{ '%.2f'|format(item.unit_price) }}</td>
+        <td>
+          {% if item.fulfillment_status == 'fulfilled' %}
+            <span class="text-success">Fulfilled</span>
+          {% else %}
+            <span class="text-warning">Pending</span>
+          {% endif %}
+        </td>
+        <td>${{ '%.2f'|format(item.unit_price * item.quantity) }}</td>
+
+        <td>
+          <!-- 统一的 Review 按钮 -->
+          <button class="btn btn-primary btn-sm"
+                  data-toggle="modal"
+                  data-target="#reviewModal{{ item.id }}">
+            Review
+          </button>
+
+          <!-- ===========================
+               Modal：Product + Seller Review
+          ============================ -->
+          <div class="modal fade" id="reviewModal{{ item.id }}" tabindex="-1">
+            <div class="modal-dialog">
+              <div class="modal-content">
+
+                <div class="modal-header">
+                  <h5 class="modal-title">
+                    Review "{{ item.product_name }}"
+                  </h5>
+                  <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+
+                <div class="modal-body">
+
+                  <!-- ---------- Product Review ---------- -->
+                  <h6>Product Review</h6>
+                  <form method="POST"
+                        action="{{ url_for('feedback.submit_product_review', pid=item.product_id) }}"
+                        class="mb-3">
+
+                    <div class="form-group">
+                      <label class="d-block mb-1">Rating</label>
+                      <div class="star-rating">
+                        {% for i in range(5,0,-1) %}
+                          <input type="radio"
+                                 id="p-star{{ i }}-{{ item.id }}"
+                                 name="rating"
+                                 value="{{ i }}"
+                                 {% if pf and pf.rating == i %}checked{% endif %}
+                                 required>
+                          <label for="p-star{{ i }}-{{ item.id }}">★</label>
+                        {% endfor %}
+                      </div>
+                    </div>
+
+                    <div class="form-group mt-3">
+                      <label>Comment</label>
+                      <textarea name="comment"
+                                class="form-control"
+                                rows="3"
+                                placeholder="Write your review for this product...">{{ pf.comment if pf else '' }}</textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-success btn-sm">
+                      {% if pf %}Update Product Review{% else %}Submit Product Review{% endif %}
+                    </button>
+                  </form>
+
+                  <hr>
+
+                  <!-- ---------- Seller Review ---------- -->
+                  <h6>Seller Review</h6>
+                  <form method="POST"
+                        action="{{ url_for('feedback.submit_seller_review', sid=item.seller_id) }}">
+
+                    <div class="form-group">
+                      <label class="d-block mb-1">Rating</label>
+                      <div class="star-rating">
+                        {% for i in range(5,0,-1) %}
+                          <input type="radio"
+                                 id="s-star{{ i }}-{{ item.id }}"
+                                 name="rating"
+                                 value="{{ i }}"
+                                 {% if sf and sf.rating == i %}checked{% endif %}
+                                 required>
+                          <label for="s-star{{ i }}-{{ item.id }}">★</label>
+                        {% endfor %}
+                      </div>
+                    </div>
+
+                    <div class="form-group mt-3">
+                      <label>Comment</label>
+                      <textarea name="comment"
+                                class="form-control"
+                                rows="3"
+                                placeholder="Write your review for this seller...">{{ sf.comment if sf else '' }}</textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-success btn-sm">
+                      {% if sf %}Update Seller Review{% else %}Submit Seller Review{% endif %}
+                    </button>
+                  </form>
+
+                </div>
+
+                <div class="modal-footer">
+                  <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    Close
+                  </button>
+                </div>
+
+              </div>
+            </div>
+          </div>
+
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <a href="{{ url_for('users.get_user_purchases', user_id=current_user.id) }}"
+     class="btn btn-secondary mt-3">
+    Back to Orders
+  </a>
+
+</div>
+
+<!-- ⭐ 五角星评分 CSS（整页通用） -->
+<style>
+.star-rating {
+  direction: rtl;
+  display: inline-flex;
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+.star-rating input {
+  display: none;
+}
+.star-rating label {
+  color: #ccc;
+  padding: 0 2px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.star-rating label:hover,
+.star-rating label:hover ~ label {
+  color: #f5b301;
+}
+.star-rating input:checked ~ label {
+  color: #f5b301;
+}
+</style>
+
+{% endblock %}

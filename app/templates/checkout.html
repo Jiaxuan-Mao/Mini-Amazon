@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Checkout{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 960px; margin-top: 24px;">
+
+  <h2 class="mb-3">Checkout</h2>
+
+  <!-- 🔥 余额不足红色提示 -->
+  {% if shortage %}
+    <div class="alert alert-danger">
+      <strong>Insufficient Balance</strong><br>
+      Your balance: <strong>${{ "%.2f"|format(balance) }}</strong><br>
+      Order total: <strong>${{ "%.2f"|format(total) }}</strong><br>
+      You need <strong>${{ "%.2f"|format(shortage) }}</strong> more to complete this order.
+    </div>
+  {% endif %}
+
+  <div class="card mb-4">
+    <div class="card-header">
+      <h5 class="mb-0">Order Summary</h5>
+    </div>
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-sm">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Seller</th>
+              <th class="text-end">Quantity</th>
+              <th class="text-end">Price</th>
+              <th class="text-end">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+              <tr>
+                <td>{{ item.product_name }}</td>
+                <td>{{ item.seller_name }}</td>
+                <td class="text-end">{{ item.qty }}</td>
+                <td class="text-end">${{ '%.2f'|format(item.product_price) }}</td>
+                <td class="text-end"><strong>${{ '%.2f'|format(item.product_price * item.qty) }}</strong></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="4" class="text-end"><strong>Total:</strong></td>
+              <td class="text-end"><strong class="fs-5">${{ '%.2f'|format(total) }}</strong></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🔥 提交结算表单 -->
+  <form action="{{ url_for('cart.checkout') }}" method="post" class="d-flex justify-content-between align-items-center">
+
+    <!-- 返回购物车 -->
+    <a href="{{ url_for('cart.get_my_cart') }}" class="btn btn-outline-secondary">
+      ← Back to Cart
+    </a>
+
+    <!-- 🔥 如果余额不足，禁用按钮 -->
+    {% if shortage %}
+      <button type="submit" class="btn btn-success btn-lg disabled" disabled>
+        Confirm Order
+      </button>
+    {% else %}
+      <button type="submit" class="btn btn-success btn-lg">
+        Confirm Order
+      </button>
+    {% endif %}
+  </form>
+
+</div>
+{% endblock %}
