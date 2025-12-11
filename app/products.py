@@ -99,6 +99,13 @@ def product_detail(pid):
     category = Category.get_by_id(product.category_id) if product.category_id else None
     category_name = category.name if category else "Uncategorized"
 
+    # Get category name
+    category_name = "Uncategorized"
+    if product.category_id:
+        category = Category.get(product.category_id)
+        if category:
+            category_name = category.name
+
     return render_template(
         "product_detail.html",
         product=product,

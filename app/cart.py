@@ -3,6 +3,8 @@ from flask import Blueprint, jsonify, request, render_template, redirect, url_fo
 from flask_login import login_required, current_user
 from flask import current_app
 from .models.cart import Cart
+from .models.order import Order, OrderItem
+from .models.inventory import Inventory
 
 bp = Blueprint('cart', __name__, url_prefix='/cart')
 

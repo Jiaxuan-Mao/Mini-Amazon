@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}My Purchases{% endblock %}
+
+{% block content %}
+
+<div class="container mt-4" style="max-width: 900px;">
+
+  <h2 class="mb-3">My Purchases</h2>
+
+  {% if purchases and purchases|length > 0 %}
+    <div class="table-responsive">
+      <table class="table table-hover table-bordered align-middle">
+        <thead class="table-light">
+          <tr>
+            <th scope="col">Purchase ID</th>
+            <th scope="col">Product</th>
+            <th scope="col" style="width:120px;">Price</th>
+            <th scope="col" style="width:220px;">Time</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in purchases %}
+          <tr>
+            <td>{{ p.id }}</td>
+            <td>
+              <a href="{{ url_for('products.product_detail', pid=p.product_id) }}">
+                {{ p.product_name }}
+              </a>
+            </td>
+            <td>${{ '%.2f'|format(p.product_price) }}</td>
+            <td>{{ p.time_purchased }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="alert alert-secondary">
+      You have no purchases yet.
+    </div>
+  {% endif %}
+
+</div>
+
+{% endblock %}
+

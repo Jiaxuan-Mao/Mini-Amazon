@@ -86,3 +86,107 @@ class User(UserMixin):
         """, id=uid)
 
         return User(*(rows[0])) if rows else None
+
+    # -------------------------------
+    # Profile helpers
+    # -------------------------------
+    @staticmethod
+    def update_profile(user_id, firstname, lastname, email, address):
+        """Update basic profile fields and return a fresh User object."""
+        rows = app.db.execute("""
+            UPDATE Users
+            SET firstname = :firstname,
+                lastname  = :lastname,
+                email     = :email,
+                address   = :address
+            WHERE id = :uid
+            RETURNING id, email, firstname, lastname, balance, address
+        """,
+        uid=user_id,
+        firstname=firstname,
+        lastname=lastname,
+        email=email,
+        address=address)
+        return User(*(rows[0])) if rows else None
+
+    @staticmethod
+    def change_password(user_id, old_password, new_password):
+        """Change password if old_password matches; return True/False."""
+        rows = app.db.execute("""
+            SELECT password
+            FROM Users
+            WHERE id = :uid
+        """, uid=user_id)
+        if not rows:
+            return False
+        hashed_pw = rows[0][0]
+        if not check_password_hash(hashed_pw, old_password):
+            return False
+        app.db.execute("""
+            UPDATE Users
+            SET password = :pw
+            WHERE id = :uid
+        """, uid=user_id, pw=generate_password_hash(new_password))
+        return True
+
+    # -------------------------------
+    # Balance helpers
+    # -------------------------------
+    def get_balance(self):
+        return self.balance
+
+    @staticmethod
+    def adjust_balance(user_id, delta):
+        """Add delta (can be negative) to user's balance and return updated User."""
+        rows = app.db.execute("""
+            UPDATE Users
+            SET balance = balance + :delta
+            WHERE id = :uid
+            RETURNING id, email, firstname, lastname, balance, address
+        """,
+        uid=user_id,
+        delta=delta)
+        return User(*(rows[0])) if rows else None
+
+    # -------------------------------
+    # Seller/Buyer distinction
+    # -------------------------------
+    @staticmethod
+    def is_seller(user_id):
+        """Check if user is a seller (has inventory items)."""
+        rows = app.db.execute("""
+            SELECT 1 FROM Inventory WHERE seller_id = :uid LIMIT 1
+        """, uid=user_id)
+        return len(rows) > 0
+
+    @staticmethod
+    def is_buyer(user_id):
+        """Check if user is a buyer (has purchases or cart items)."""
+        rows = app.db.execute("""
+            SELECT 1 FROM Purchases WHERE user_id = :uid
+            UNION
+            SELECT 1 FROM Carts WHERE buyer_id = :uid
+            LIMIT 1
+        """, uid=user_id)
+        return len(rows) > 0
+
+    # -------------------------------
+    # Purchases helper
+    # -------------------------------
+    @staticmethod
+    def get_purchases(user_id):
+        """Return list of purchases (joined with Products) for templates."""
+        rows = app.db.execute("""
+            SELECT
+                p.id              AS id,
+                p.time_purchased  AS time_purchased,
+                pr.id             AS product_id,
+                pr.name           AS product_name,
+                pr.price          AS product_price
+            FROM Purchases p
+            JOIN Products pr
+              ON p.product_id = pr.id
+            WHERE p.user_id = :uid
+            ORDER BY p.time_purchased DESC
+        """, uid=user_id)
+        return rows

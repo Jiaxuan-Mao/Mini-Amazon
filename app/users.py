@@ -97,7 +97,7 @@ def register():
     form = RegistrationForm()
 
     if form.validate_on_submit():
-        if User.register(
+        user = User.register(
             form.email.data,
             form.password.data,
             form.firstname.data,

@@ -174,7 +174,7 @@ class Product:
     # CREATE PRODUCT
     # ============================================================
     @staticmethod
-    def create(name, price, description, image_url, category_id, available=True):
+    def create(name, price, description='', image_url='', category_id=None, available=True):
         rows = app.db.execute('''
             INSERT INTO Products(name, price, available, description, image_url, category_id)
             VALUES(:name, :price, :available, :description, :image_url, :category_id)

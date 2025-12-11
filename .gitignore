@@ -4,3 +4,9 @@
 poetry.lock
 
 .flaskenv
+amazon.db
+*.db
+venv/
+__pycache__/
+*.pyc
+.flaskenv

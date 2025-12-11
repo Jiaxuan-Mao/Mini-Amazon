@@ -125,6 +125,7 @@ class OrderItem:
                  product_name=None, buyer_name=None):
         self.id = id
         self.order_id = order_id
+        self.inventory_id = inventory_id
         self.product_id = product_id
         self.seller_id = seller_id
         self.quantity = quantity
@@ -140,7 +141,7 @@ class OrderItem:
     @staticmethod
     def get(id):
         rows = app.db.execute('''
-SELECT id, order_id, product_id, seller_id, quantity, unit_price,
+SELECT id, order_id, inventory_id, product_id, seller_id, quantity, unit_price,
        fulfillment_status, fulfilled_at, created_at
 FROM OrderItems
 WHERE id = :id
@@ -148,11 +149,42 @@ WHERE id = :id
         return OrderItem(*rows[0]) if rows else None
 
     @staticmethod
+    def create(order_id, inventory_id, product_id, seller_id, quantity, unit_price):
+        """
+        Create a new order item.
+        Returns the created OrderItem object or None if failed.
+        """
+        try:
+            subtotal = quantity * unit_price
+            rows = app.db.execute('''
+INSERT INTO OrderItems (order_id, inventory_id, product_id, seller_id, quantity, 
+                        unit_price, subtotal, fulfillment_status, created_at)
+VALUES (:order_id, :inventory_id, :product_id, :seller_id, :quantity, 
+        :unit_price, :subtotal, 'pending', 
+        (current_timestamp AT TIME ZONE 'UTC'))
+RETURNING id, order_id, inventory_id, product_id, seller_id, quantity, unit_price,
+          fulfillment_status, fulfilled_at, created_at
+''',
+                                  order_id=order_id,
+                                  inventory_id=inventory_id,
+                                  product_id=product_id,
+                                  seller_id=seller_id,
+                                  quantity=quantity,
+                                  unit_price=unit_price,
+                                  subtotal=subtotal)
+            if rows:
+                return OrderItem(*rows[0])
+            return None
+        except Exception as e:
+            print(f"Error creating order item: {str(e)}")
+            return None
+
+    @staticmethod
     def get_all_by_order(order_id):
         rows = app.db.execute('''
 SELECT oi.id, oi.order_id, oi.product_id, oi.seller_id, oi.quantity,
        oi.unit_price, oi.fulfillment_status, oi.fulfilled_at, oi.created_at,
-       p.name
+       p.name, NULL, NULL
 FROM OrderItems oi
 JOIN Products p ON oi.product_id = p.id
 WHERE oi.order_id = :order_id
