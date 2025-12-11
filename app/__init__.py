@@ -42,7 +42,7 @@ def create_app() -> Flask:
     from .orders import bp as orders_bp
     app.register_blueprint(orders_bp)
 
-    # ⭐ 新增：Top 页面蓝图
+    # ⭐ ：Top
     from .top import bp as top_bp
     app.register_blueprint(top_bp)
 

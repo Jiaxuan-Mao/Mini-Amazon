@@ -4,7 +4,7 @@
 {% block content %}
 <div class="container mt-4" style="max-width: 900px;">
 
-  <h2 class="mb-3">Order #{{ order.id }}</h2>
+  <h2 class="mb-3">Order # {{ order.id }}</h2>
 
   <div class="card mb-4">
     <div class="card-body">
@@ -53,10 +53,10 @@
         <td>${{ '%.2f'|format(item.unit_price * item.quantity) }}</td>
 
         <td>
-          <!-- 统一的 Review 按钮 -->
+          <!--
           <button class="btn btn-primary btn-sm"
                   data-toggle="modal"
-                  data-target="#reviewModal{{ item.id }}">
+                  data-target="# reviewModal{{ item.id }}">
             Review
           </button>
 
@@ -170,7 +170,7 @@
 
 </div>
 
-<!-- ⭐ 五角星评分 CSS（整页通用） -->
+<!--
 <style>
 .star-rating {
   direction: rtl;
@@ -182,17 +182,17 @@
   display: none;
 }
 .star-rating label {
-  color: #ccc;
+  color: # ccc;
   padding: 0 2px;
   cursor: pointer;
   transition: color 0.2s;
 }
 .star-rating label:hover,
 .star-rating label:hover ~ label {
-  color: #f5b301;
+  color: # f5b301;
 }
 .star-rating input:checked ~ label {
-  color: #f5b301;
+  color: # f5b301;
 }
 </style>
 

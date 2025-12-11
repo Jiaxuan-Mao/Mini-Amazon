@@ -9,10 +9,6 @@ num_purchases = 2500
 
 Faker.seed(0)
 fake = Faker()
-
-# ==========================================================
-# 0. CSV Writer — 保留你修改过的版本（避免 ""）
-# ==========================================================
 def get_csv_writer(f):
     return csv.writer(
         f,
@@ -22,10 +18,6 @@ def get_csv_writer(f):
         lineterminator="\n"
     )
 
-
-##############################################
-# 1. Generate Users (buyer + seller) — 保留
-##############################################
 def gen_users(num_users, seller_ratio=0.10):
     seller_count = int(num_users * seller_ratio)
 
@@ -64,9 +56,6 @@ def gen_users(num_users, seller_ratio=0.10):
     return list(range(seller_count))
 
 
-##############################################
-# 2. Categories — 恢复
-##############################################
 CATEGORIES = {
     1: "Food & Grocery",
     2: "Drinks & Beverages",
@@ -82,10 +71,6 @@ CATEGORIES = {
     12: "Luxury & Collectibles"
 }
 
-
-##############################################
-# 3. Generate Products — 恢复你贴的逻辑
-##############################################
 def gen_products(num_products):
     available_pids = []
     used_names = set()
@@ -188,9 +173,6 @@ def gen_products(num_products):
         return available_pids
 
 
-##############################################
-# 4. Generate Inventory — 恢复
-##############################################
 def gen_inventory(seller_count, num_products):
 
     inventory_map = {}
@@ -230,9 +212,6 @@ def gen_inventory(seller_count, num_products):
     return inventory_map
 
 
-##############################################
-# 5. Generate Purchases — 恢复
-##############################################
 def gen_purchases(num_purchases, seller_count):
 
     inventory_products = set()
@@ -262,7 +241,7 @@ def gen_purchases(num_purchases, seller_count):
 
 
 ##############################################
-# 6. Generate Orders & OrderItems — 保留你修改过的逻辑
+# 6. Generate Orders & OrderItems
 ##############################################
 def gen_orders_and_items(seller_count):
 
@@ -320,7 +299,7 @@ def gen_orders_and_items(seller_count):
                         fulfilled_at = updated_at.isoformat(sep=" ")
                     else:
                         fulfillment_status = "pending"
-                        fulfilled_at = None    # ← 保留你修复过的关键逻辑
+                        fulfilled_at = None
 
                     writer_items.writerow([
                         item_id,

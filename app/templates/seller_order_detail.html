@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Order #{{ order.id }} Details{% endblock %}
+{% block title %}Order # {{ order.id }} Details{% endblock %}
 
 {% block content %}
 <div class="container" style="max-width: 1200px; margin-top: 24px;">
@@ -14,7 +14,7 @@
   <!-- Order Header -->
   <div class="card mb-4">
     <div class="card-header bg-primary text-white">
-      <h4 class="mb-0">Order #{{ order.id }} Details</h4>
+      <h4 class="mb-0">Order # {{ order.id }} Details</h4>
     </div>
     <div class="card-body">
       <div class="row">
@@ -25,7 +25,7 @@
           <table class="table table-sm table-borderless">
             <tr>
               <td><strong>Order ID:</strong></td>
-              <td>#{{ order.id }}</td>
+              <td># {{ order.id }}</td>
             </tr>
             <tr>
               <td><strong>Order Date:</strong></td>
@@ -34,7 +34,7 @@
             <tr>
               <td><strong>Order Status:</strong></td>
               <td>
-                {# ⭐ 根据当前卖家的 items 计算整体状态 #}
+                {#
                 {% set fulfilled_count = order_items|selectattr('fulfillment_status', 'equalto', 'fulfilled')|list|length %}
                 {% set total_count = order_items|length %}
                 {% if fulfilled_count == 0 %}

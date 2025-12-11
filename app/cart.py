@@ -7,7 +7,7 @@ from .models.cart import Cart
 bp = Blueprint('cart', __name__, url_prefix='/cart')
 
 
-# ===================== 工具函数 =====================
+# ===================== =====================
 
 def _serialize_cart_items(cart_items):
     return [{
@@ -27,7 +27,7 @@ def _current_uid_int():
     return int(raw_uid)
 
 
-# ===================== 购物车页面 =====================
+# ===================== =====================
 
 @bp.get("/", endpoint="get_my_cart")
 @login_required
@@ -56,7 +56,7 @@ def cart_page():
     )
 
 
-# ===================== 更新数量 =====================
+# ===================== =====================
 
 @bp.post("/<int:inventory_id>/qty")
 @login_required
@@ -76,7 +76,7 @@ def update_qty(inventory_id: int):
     return redirect(request.referrer or url_for("cart.get_my_cart"))
 
 
-# ===================== 保存稍后再买 =====================
+# ===================== =====================
 
 @bp.post("/<int:inventory_id>/toggle-save")
 @login_required
@@ -93,7 +93,7 @@ def toggle_save(inventory_id: int):
     return redirect(url_for("cart.get_my_cart", saved=target_saved))
 
 
-# ===================== 删除商品 =====================
+# ===================== =====================
 
 @bp.post("/<int:inventory_id>/remove")
 @login_required
@@ -129,7 +129,7 @@ def get_my_cart_api():
     }), 200
 
 
-# ===================== 加入购物车 =====================
+# ===================== =====================
 
 @bp.route('/add', methods=['POST'])
 @login_required
@@ -152,7 +152,7 @@ def add():
     return redirect(request.referrer)
 
 
-# ===================== Checkout（含余额校验 + 红色提示） =====================
+# ===================== Checkout（ + ） =====================
 
 @bp.route('/checkout', methods=['GET', 'POST'])
 @login_required
@@ -163,7 +163,7 @@ def checkout():
         flash("Invalid user id.", "error")
         return redirect(url_for("cart.get_my_cart"))
 
-    # ---------- GET：显示结算页面 ----------
+    # ---------- GET： ----------
     if request.method == 'GET':
         items = Cart.get_cart_for_user(uid, saved_for_later=False)
 
@@ -173,7 +173,7 @@ def checkout():
 
         total = sum(i.product_price * i.qty for i in items)
 
-        # 余额
+
         row = current_app.db.execute(
             "SELECT balance FROM Users WHERE id = :uid",
             uid=uid
@@ -188,7 +188,7 @@ def checkout():
             shortage=None
         )
 
-    # ---------- POST：执行结算 ----------
+    # ---------- POST： ----------
     items = Cart.get_cart_for_user(uid, saved_for_later=False)
     if not items:
         flash("Your cart is empty.", "warning")
@@ -196,14 +196,14 @@ def checkout():
 
     total = sum(i.product_price * i.qty for i in items)
 
-    # 查询余额
+
     row = current_app.db.execute(
         "SELECT balance FROM Users WHERE id = :uid",
         uid=uid
     )
     balance = float(row[0][0]) if row else 0
 
-    # ---------- 余额不足：返回 checkout.html + 红色提示 ----------
+    # ---------- ： checkout.html + ----------
     if balance < total:
         shortage = total - balance
         flash(f"Insufficient balance. You need ${shortage:.2f} more.", "danger")
@@ -216,19 +216,19 @@ def checkout():
             shortage=shortage
         )
 
-    # ---------- 余额够：扣钱 ----------
+    # ---------- ： ----------
     current_app.db.execute(
         "UPDATE Users SET balance = balance - :amt WHERE id = :uid",
         amt=total,
         uid=uid
     )
 
-    # ---------- 创建订单 ----------
+    # ---------- ----------
     from .models.order import Order
 
     try:
         order = Order.create_from_cart(uid)
-        flash(f"Order #{order.id} placed! Total: ${order.total_amount:.2f}", "success")
+        flash(f"Order # {order.id} placed! Total: ${order.total_amount:.2f}", "success")
         return redirect(url_for("users.get_user_purchases", user_id=uid))
 
     except Exception as e:

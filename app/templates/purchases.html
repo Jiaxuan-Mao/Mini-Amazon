@@ -6,20 +6,20 @@
 
   <h1 class="mb-4">My Orders</h1>
 
-  <!-- ===================== 搜索栏 ===================== -->
+  <!--
   <form method="get" class="mb-3">
       <input type="text" name="k" class="form-control"
              placeholder="Search product name..."
              value="{{ keyword }}">
   </form>
 
-  <!-- ===================== 消费折线图 ===================== -->
+  <!--
   <div class="card mb-4 p-3">
       <h5>Monthly Spending Trend</h5>
       <canvas id="spendChart" height="100"></canvas>
   </div>
 
-  <!-- ===================== 消息 ===================== -->
+  <!--
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}
       {% for category, message in messages %}
@@ -30,7 +30,7 @@
     {% endif %}
   {% endwith %}
 
-  <!-- ===================== 订单表 ===================== -->
+  <!--
   {% if orders|length == 0 %}
     <div class="alert alert-info">
       No matching orders.

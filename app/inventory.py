@@ -236,7 +236,7 @@ def upload_product_image(pid):
         current_app.root_path, 'static', 'images', 'uploads'
     )
 
-    # ✅ ✅ ✅ 【关键修复点就在这里】
+    # ✅ ✅ ✅ 【】
     if not os.path.exists(upload_folder):
         os.makedirs(upload_folder)
 

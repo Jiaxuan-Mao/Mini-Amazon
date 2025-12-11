@@ -10,7 +10,7 @@ class CartRow:
     product_name: str
     buyer_id: int
     inventory_id: int
-    seller_id: int          # ⭐ 新增：卖家 id
+    seller_id: int          
     seller_name: str
     qty: int
     is_saved_for_later: bool
@@ -39,7 +39,7 @@ class Cart:
                 p.name,
                 c.buyer_id,
                 c.inventory_id,
-                i.seller_id,            -- ⭐ 新增：卖家 id
+                i.seller_id,         
                 u.firstname,
                 u.lastname,
                 c.qty,
@@ -63,7 +63,7 @@ class Cart:
                 product_name=row[1],
                 buyer_id=row[2],
                 inventory_id=row[3],
-                seller_id=row[4],                        # ⭐ 对应 seller_id
+                seller_id=row[4],                        
                 seller_name=f"{row[5]} {row[6]}".strip(),
                 qty=int(row[7]),
                 is_saved_for_later=bool(row[8]),
@@ -72,11 +72,11 @@ class Cart:
             for row in rows
         ]
 
-    # ====== 下面是页面交互需要的写操作 ======
+
 
     @staticmethod
     def update_qty(buyer_id: int, inventory_id: int, qty: int) -> None:
-        """更新数量；qty 必须是正整数。"""
+       
         buyer_id = Cart._ensure_pos_int(buyer_id, "buyer_id")
         inventory_id = Cart._ensure_pos_int(inventory_id, "inventory_id")
         qty = Cart._ensure_pos_int(qty, "qty")
@@ -96,7 +96,7 @@ class Cart:
 
     @staticmethod
     def set_saved_for_later(buyer_id: int, inventory_id: int, saved: bool) -> None:
-        """切换是否“稍后再买”"""
+       
         buyer_id = Cart._ensure_pos_int(buyer_id, "buyer_id")
         inventory_id = Cart._ensure_pos_int(inventory_id, "inventory_id")
 
@@ -113,7 +113,7 @@ class Cart:
 
     @staticmethod
     def remove_item(buyer_id: int, inventory_id: int) -> None:
-        """从购物车移除该库存项"""
+
         buyer_id = Cart._ensure_pos_int(buyer_id, "buyer_id")
         inventory_id = Cart._ensure_pos_int(inventory_id, "inventory_id")
 
@@ -128,14 +128,14 @@ class Cart:
 
     @staticmethod
     def add_item(buyer_id: int, inventory_id: int, qty: int) -> None:
-        """添加商品到购物车。如果已存在，则增加数量。"""
+
         buyer_id = Cart._ensure_pos_int(buyer_id, "buyer_id")
         inventory_id = Cart._ensure_pos_int(inventory_id, "inventory_id")
         qty = Cart._ensure_pos_int(qty, "qty")
         if qty <= 0:
             raise ValueError("qty must be >= 1")
 
-        # 首先获取 product_id 从 inventory
+        # Get product_id from inventory
         inv_rows = app.db.execute(
             """
             SELECT product_id, quantity, price
@@ -151,7 +151,7 @@ class Cart:
         product_id = inv_rows[0][0]
         available_qty = inv_rows[0][1]
         
-        # 检查库存是否足够
+
         existing_rows = app.db.execute(
             """
             SELECT qty FROM carts
@@ -166,7 +166,7 @@ class Cart:
         if total_needed > available_qty:
             raise ValueError(f"Insufficient inventory. Available: {available_qty}, Requested: {total_needed}")
 
-        # 使用 INSERT ... ON CONFLICT 来处理已存在的情况
+   
         app.db.execute(
             """
             INSERT INTO carts (buyer_id, product_id, inventory_id, qty, is_saved_for_later, created_at, updated_at)

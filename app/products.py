@@ -10,12 +10,12 @@ bp = Blueprint('products', __name__, url_prefix='/products')
 
 
 # =====================================================
-# 1. 产品列表页：搜索 + 分类 + 排序 + 过滤 + Top-K
+# 1. ： + + + + Top-K
 # =====================================================
 @bp.route('/', endpoint='list_products')
 def list_products():
 
-    # ---------- 参数获取 ----------
+    # ---------- ----------
     keyword = request.args.get('q', default='', type=str)
     category_id = request.args.get('category', type=int)
     sort = request.args.get('sort', default='', type=str)
@@ -27,7 +27,7 @@ def list_products():
 
     k = request.args.get('k', type=int)
 
-    # ---------- 搜索 / 分类 / 排序 / 过滤 ----------
+    # ---------- / / / ----------
     products = Product.search(
         query=keyword,
         category_id=category_id,
@@ -37,7 +37,7 @@ def list_products():
         max_price=max_price,
     )
 
-    # ---------- 过滤掉没有卖家的商品 ----------
+    # ---------- ----------
     products = [p for p in products if Inventory.has_seller(p.id)]
 
     # ---------- Top-K ----------
@@ -57,12 +57,12 @@ def list_products():
         products=products,
         categories=categories,
 
-        # 保留旧参数
+
         keyword=keyword,
         category_id=category_id,
         sort=sort,
 
-        # 传入新参数到模板
+
         min_rating=min_rating,
         min_price=min_price,
         max_price=max_price,
@@ -74,28 +74,28 @@ def list_products():
 
 
 # =====================================================
-# 2. 产品详情页：产品信息 + seller列表 + 评价
+# 2. ： + seller +
 # =====================================================
 @bp.route('/<int:pid>', endpoint='product_detail')
 def product_detail(pid):
 
-    # ---------- 产品 ----------
+    # ---------- ----------
     product = Product.get(pid)
     if not product:
         flash("Product not found.", "warning")
         return redirect(url_for('products.list_products'))
 
-    # ---------- 卖家列表 ----------
+    # ---------- ----------
     sellers = Inventory.get_sellers_for_product(pid)
     if not sellers:
         flash("This product is currently unavailable.", "warning")
         return redirect(url_for('products.list_products'))
 
-    # ---------- 评论 ----------
+    # ---------- ----------
     reviews = Feedback.get_for_product(pid)
     avg_rating, review_count = Feedback.get_product_stats(pid)
 
-    # ---------- 类别 ----------
+    # ---------- ----------
     category = Category.get_by_id(product.category_id) if product.category_id else None
     category_name = category.name if category else "Uncategorized"
 

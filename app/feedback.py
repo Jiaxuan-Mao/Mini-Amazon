@@ -10,21 +10,21 @@ from app.models.user import User
 bp = Blueprint('feedback', __name__)
 
 
-# ========= JSON（M3：最近 5 条） =========
+# ========= JSON（M3： 5 ） =========
 @bp.route('/feedback/<int:uid>')
 def feedback_json(uid):
     items = Feedback.recent_by_user(uid)
     return jsonify([item.__dict__ for item in items])
 
 
-# ========= 查看指定用户全部历史反馈 =========
+# ========= =========
 @bp.route('/feedback/view/<int:uid>')
 def feedback_view(uid):
     items = Feedback.all_by_user(uid)
     return render_template('feedback.html', uid=uid, items=items)
 
 
-# ========= 当前用户的 My Feedback =========
+# ========= My Feedback =========
 @bp.route('/feedback/my')
 @login_required
 def feedback_my():
@@ -32,7 +32,7 @@ def feedback_my():
     return render_template('feedback.html', uid=current_user.id, items=items)
 
 
-# ========= 提交产品评价 =========
+# ========= =========
 @bp.route("/product/<int:pid>/review", methods=["POST"])
 @login_required
 def submit_product_review(pid):
@@ -61,7 +61,7 @@ def submit_product_review(pid):
     return redirect(request.referrer)
 
 
-# ========= 删除产品评价 =========
+# ========= =========
 @bp.route("/product/<int:pid>/review/delete", methods=["POST"])
 @login_required
 def delete_product_review(pid):
@@ -70,11 +70,11 @@ def delete_product_review(pid):
     return redirect(request.referrer)
 
 
-# ========= 卖家详情（加入 pid 支持） =========
+# ========= （ pid ） =========
 @bp.route("/sellers/<int:sid>")
 def seller_detail(sid):
 
-    # ⭐ 从 URL 获取 product id（可能为空）
+    # ⭐ URL product id（）
     pid = request.args.get("pid")
 
     seller = User.get(sid)
@@ -106,11 +106,11 @@ def seller_detail(sid):
         allowed_to_review=allowed_to_review,
         my_feedback=my_feedback,
         read_only=read_only,
-        pid=pid      # ⭐ 传递给模板，用于 Back to Product
+        pid=pid      # ⭐ ， Back to Product
     )
 
 
-# ========= 提交卖家评价 =========
+# ========= =========
 @bp.route("/sellers/<int:sid>/review", methods=["POST"])
 @login_required
 def submit_seller_review(sid):
@@ -133,7 +133,7 @@ def submit_seller_review(sid):
     return redirect(url_for('feedback.seller_detail', sid=sid))
 
 
-# ========= 删除卖家评价 =========
+# ========= =========
 @bp.route("/sellers/<int:sid>/review/delete", methods=["POST"])
 @login_required
 def delete_seller_review(sid):
@@ -142,7 +142,7 @@ def delete_seller_review(sid):
     return redirect(url_for('feedback.seller_detail', sid=sid))
 
 
-# ========= 点 Helpful =========
+# ========= Helpful =========
 @bp.route("/reviews/<int:fid>/helpful", methods=["POST"])
 @login_required
 def mark_review_helpful(fid):
@@ -150,7 +150,7 @@ def mark_review_helpful(fid):
     return redirect(request.referrer)
 
 
-# ========= 卖家后台：查看别人对我的评价 =========
+# ========= ： =========
 @bp.route('/sellers/<int:sid>/feedback')
 @login_required
 def seller_feedback_page(sid):
