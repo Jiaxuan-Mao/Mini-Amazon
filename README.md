@@ -1,3 +1,11 @@
+# Mini-Amazon
+
+A course e-commerce application built with Flask and PostgreSQL. The repository contains a storefront, product pages, a shopping cart and checkout flow, buyer orders, seller inventory, account and wallet pages, and product and seller feedback. These features are visible in the application routes and templates; this overview does not assign individual ownership of them.
+
+This project builds on the **CompSci 316/516 course starter** originally created by Rickard Stureborg and Yihao Hu, with later changes by the teaching staff. The original starter instructions and attribution are retained below.
+
+## Course starter instructions
+
 # Skeleton Code for CompSci 316/516 Standard Course Project.
 
 Originally created by [Rickard
